@@ -1,0 +1,2985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SURESH' BANKING — STUDENT &amp; STAFF PORTAL</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandNavy: '#0B3C5D',
+            brandRed: '#D62828',
+            brandGreen: '#1B8A4C',
+            brandBlue: '#0093D0'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- SheetJS (xlsx) CDN for Excel Import & Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased selection:bg-brandNavy/15">
+
+  <!-- ========================================================= -->
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <!-- ========================================================= -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- CUSTOM CONFIRMATION MODAL -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-100">
+      <h3 id="confirm-title" class="text-base font-extrabold text-brandNavy">Confirm Action</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mt-2 leading-relaxed"></p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button id="confirm-cancel-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-brandRed hover:bg-red-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIN VIEW (3-TIER: ADMIN / INCHARGE / STUDENT) -->
+  <!-- ========================================================= -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-sky-50/60 to-emerald-50/50">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl border border-slate-200/80 p-6 sm:p-8">
+      <!-- Brand Logo & Title -->
+      <div class="flex flex-col items-center text-center">
+        <div id="login-logo-container" class="mb-3 flex items-center justify-center"></div>
+        <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-brandNavy uppercase">
+          SURESH' BANKING — STUDENT &amp; STAFF PORTAL
+        </h1>
+        <p class="text-xs text-slate-500 mt-1">Unified GPS Attendance, Batch Transfers, IBPS Exams &amp; Staff Sessions</p>
+
+        <!-- Cloud Sync Status Badge -->
+        <div class="mt-3 flex items-center justify-center gap-2 flex-wrap">
+          <span id="login-sync-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span>Connecting...</span>
+          </span>
+          <button type="button" id="login-retry-btn" onclick="retryFirebaseConnection()" class="hidden px-2.5 py-1 rounded-lg bg-brandNavy text-white text-[10px] font-bold hover:bg-slate-800 transition">Retry</button>
+        </div>
+      </div>
+
+      <!-- Role Selector Pills -->
+      <div class="mt-5 grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-2xl">
+        <button type="button" id="role-pill-student" onclick="setLoginRoleHint('student')" class="py-2 rounded-xl text-xs font-bold transition bg-brandNavy text-white shadow-sm">Student</button>
+        <button type="button" id="role-pill-incharge" onclick="setLoginRoleHint('incharge')" class="py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-brandNavy">Incharge</button>
+        <button type="button" id="role-pill-admin" onclick="setLoginRoleHint('admin')" class="py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-brandNavy">Admin</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="mt-5 space-y-4">
+        <div>
+          <label id="login-id-label" for="login-id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            10-Digit Mobile Number
+          </label>
+          <input
+            id="login-id"
+            type="text"
+            maxlength="20"
+            required
+            autocomplete="username"
+            placeholder="e.g. 9876543210"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30 focus:border-brandNavy transition"
+          />
+        </div>
+        <div>
+          <label id="login-pass-label" for="login-password" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            Password (DOB: DDMMYYYY)
+          </label>
+          <input
+            id="login-password"
+            type="password"
+            maxlength="100"
+            required
+            autocomplete="current-password"
+            placeholder="e.g. 15082002"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30 focus:border-brandNavy transition"
+          />
+        </div>
+
+        <button id="login-submit-btn" type="submit" class="w-full py-3.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white font-bold text-sm shadow-md transition active:scale-[0.99]">
+          Sign In to Portal
+        </button>
+      </form>
+
+      <!-- Quick Fill Demo Accounts -->
+      <div class="mt-6 pt-5 border-t border-slate-100">
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center mb-2.5">Quick Fill Demo Credentials</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="quickFillLogin('admin', 'admin123', 'admin')" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-brandRed text-[11px] font-bold transition">
+            Admin<br /><span class="font-normal opacity-80">admin</span>
+          </button>
+          <button type="button" onclick="quickFillLogin('CBI1', '1234', 'incharge')" class="p-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-brandNavy text-[11px] font-bold transition">
+            Incharge<br /><span class="font-normal opacity-80">CBI1</span>
+          </button>
+          <button type="button" onclick="quickFillLogin('9876543210', '15082002', 'student')" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brandGreen text-[11px] font-bold transition">
+            Student<br /><span class="font-normal opacity-80">9876543210</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- MAIN APPLICATION SHELL -->
+  <!-- ========================================================= -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="header-logo-container" class="shrink-0"></div>
+          <div class="min-w-0">
+            <h1 class="text-xs sm:text-sm font-extrabold text-brandNavy truncate uppercase">
+              SURESH' BANKING PORTAL
+            </h1>
+            <p id="header-user-subtitle" class="text-[11px] text-slate-500 truncate"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="header-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+            <span>Syncing...</span>
+          </span>
+          <button type="button" id="logout-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-brandRed text-slate-700 text-xs font-bold transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Role-Based Navigation Tabs -->
+      <nav class="max-w-7xl mx-auto px-3 sm:px-6 border-t border-slate-100">
+        <div id="nav-tabs" class="flex items-center gap-1 overflow-x-auto no-scrollbar py-2"></div>
+      </nav>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+      <!-- ===================================================== -->
+      <!-- STUDENT PORTAL: GPS ATTENDANCE & PROFILE (TIER 3) -->
+      <!-- ===================================================== -->
+      <section id="tab-student-home" class="tab-panel hidden space-y-5 max-w-2xl mx-auto">
+        <!-- Student Welcome Card -->
+        <div class="bg-gradient-to-r from-brandNavy to-sky-900 text-white rounded-3xl p-5 shadow-lg">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span id="stu-home-uid" class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-extrabold tracking-wider"></span>
+              <h2 id="stu-home-name" class="text-lg sm:text-xl font-extrabold mt-1.5"></h2>
+              <p id="stu-home-meta" class="text-xs text-sky-100 mt-0.5"></p>
+            </div>
+            <span id="stu-home-today-pill" class="px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 shrink-0"></span>
+          </div>
+        </div>
+
+        <!-- GPS Attendance Check-In Card -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-brandNavy">Daily GPS Attendance Check-In</h3>
+              <p id="stu-att-date-label" class="text-xs text-slate-500 mt-0.5"></p>
+            </div>
+            <span id="stu-day-lock-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold"></span>
+          </div>
+
+          <div id="stu-checkin-body" class="space-y-4">
+            <div>
+              <label for="stu-batch-select" class="block text-xs font-bold text-slate-700 mb-1.5">Select Batch Attending Today *</label>
+              <select id="stu-batch-select" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-brandNavy/30"></select>
+            </div>
+
+            <!-- Selected Batch Venue Info -->
+            <div id="stu-venue-info-box" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1"></div>
+
+            <!-- Admin/Demo GPS Test Override (Only visible if enabled in Admin Settings) -->
+            <div id="stu-gps-override-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-amber-800">Demo / Indoor GPS Test Override Enabled</p>
+                <p class="text-[11px] text-amber-700">Simulates being inside the allotted venue radius for testing.</p>
+              </div>
+              <input id="stu-gps-override-chk" type="checkbox" class="w-4 h-4 accent-brandGreen" />
+            </div>
+
+            <!-- GPS Verification Result Box -->
+            <div id="stu-gps-status-box" class="hidden p-3.5 rounded-2xl text-xs font-semibold"></div>
+
+            <button id="stu-mark-att-btn" type="button" onclick="studentVerifyAndMarkAttendance()" class="w-full py-3.5 rounded-2xl bg-brandGreen hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-200 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              <span>Verify GPS &amp; Mark Attendance</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Student Profile, Batch History, Attendance & IBPS Exams -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h3 class="text-sm font-extrabold text-brandNavy">My Batch History</h3>
+          <div id="stu-batch-history-list" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h3 class="text-sm font-extrabold text-brandNavy">My Recent Attendance</h3>
+          <div id="stu-att-history-list" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h3 class="text-sm font-extrabold text-brandNavy">My Real IBPS / Banking Exams</h3>
+          <div id="stu-ibps-history-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 1: DAILY BATCH DASHBOARD (ADMIN & INCHARGE) -->
+      <!-- ===================================================== -->
+      <section id="tab-dashboard" class="tab-panel hidden space-y-5">
+        <!-- Date & Batch Filter Bar -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div class="flex items-end gap-3 flex-wrap">
+            <div>
+              <label for="dash-date-picker" class="block text-[11px] font-bold text-slate-500 uppercase">Date</label>
+              <div class="mt-1 flex items-center gap-1.5">
+                <button type="button" onclick="shiftDashboardDate(-1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">&lsaquo;</button>
+                <input id="dash-date-picker" type="date" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brandNavy/30" />
+                <button type="button" onclick="shiftDashboardDate(1)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">&rsaquo;</button>
+              </div>
+            </div>
+            <div>
+              <label for="dash-batch-filter" class="block text-[11px] font-bold text-slate-500 uppercase">Batch Filter</label>
+              <select id="dash-batch-filter" class="mt-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold bg-white min-w-[200px]"></select>
+            </div>
+            <div id="dash-status-pills" class="flex items-center gap-2 pb-1"></div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="copyDashboardWhatsApp()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-brandGreen border border-emerald-200 text-xs font-bold transition">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+              <span>Copy WhatsApp Summary</span>
+            </button>
+            <div id="dash-admin-day-actions" class="hidden flex items-center gap-2">
+              <button id="dash-lock-btn" type="button" onclick="toggleLockDayFromDash()" class="px-3.5 py-2.5 rounded-xl text-xs font-bold border transition"></button>
+              <button id="dash-hide-btn" type="button" onclick="toggleHideDayFromDash()" class="px-3.5 py-2.5 rounded-xl text-xs font-bold border transition"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div id="dash-kpi-grid" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+
+        <!-- Batch Overview Cards (Venue, Incharges, Staff Sessions) -->
+        <div id="dash-batch-cards" class="space-y-4"></div>
+
+        <!-- Attendance Verification Roster (For Admin & Assigned Tier 2 Incharge) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Student Attendance Roster &amp; Verification</h2>
+              <p id="dash-roster-subtitle" class="text-xs text-slate-500"></p>
+            </div>
+            <input id="dash-roster-search" type="text" placeholder="Search UID, Name, Mobile..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-full sm:w-64" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Unique ID</th>
+                  <th class="py-2.5 px-3 font-bold">Student Name</th>
+                  <th class="py-2.5 px-3 font-bold">Batch</th>
+                  <th class="py-2.5 px-3 font-bold">Time &amp; GPS</th>
+                  <th class="py-2.5 px-3 font-bold">Status</th>
+                  <th class="py-2.5 px-3 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dash-roster-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 2: STUDENT DATABASE (ADMIN: FULL | INCHARGE: EDIT PROFILE) -->
+      <!-- ===================================================== -->
+      <section id="tab-students" class="tab-panel hidden space-y-5">
+        <!-- Admin Bulk Excel Upload Bar -->
+        <div id="student-bulk-bar" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-brandNavy">Bulk Student Import (Google Form Excel / CSV)</h2>
+            <p class="text-xs text-slate-500">Supports both New &amp; Old students. Auto-generates Unique IDs (e.g. 2027CB10001) &amp; validates Name format.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="downloadStudentTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Download Excel Template</button>
+            <label class="px-4 py-2 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition">
+              Upload Excel (.xlsx/.csv)
+              <input id="student-excel-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Single Student Registration / Profile Edit Form -->
+        <div id="student-form-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="student-form-title" class="text-sm sm:text-base font-extrabold text-brandNavy">Register New / Old Student</h2>
+            <button id="student-cancel-edit-btn" type="button" onclick="resetStudentForm()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Cancel Edit</button>
+          </div>
+
+          <form id="student-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label for="stu-type" class="block text-xs font-bold text-slate-700 mb-1">Student Type *</label>
+                <select id="stu-type" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white">
+                  <option value="NEW">New Student</option>
+                  <option value="OLD">Old Student</option>
+                </select>
+              </div>
+
+              <div>
+                <label id="stu-batch-label" for="stu-current-batch" class="block text-xs font-bold text-slate-700 mb-1">Class Batch Name *</label>
+                <select id="stu-current-batch" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white"></select>
+              </div>
+
+              <div>
+                <label for="stu-enrolled-date" class="block text-xs font-bold text-slate-700 mb-1">Batch Enrolled Date *</label>
+                <input id="stu-enrolled-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+              </div>
+
+              <div>
+                <label for="stu-dob" class="block text-xs font-bold text-slate-700 mb-1">Date of Birth (Auto Password) *</label>
+                <input id="stu-dob" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+              </div>
+
+              <!-- Old Student Extra Fields -->
+              <div id="old-stu-cb-wrap" class="hidden">
+                <label for="stu-old-cb-name" class="block text-xs font-bold text-brandRed mb-1">Original Class Batch Enrolled *</label>
+                <input id="stu-old-cb-name" type="text" maxlength="80" placeholder="e.g. Class Batch 2025-A" class="w-full px-3 py-2.5 rounded-xl border border-red-200 text-sm" />
+              </div>
+
+              <div id="old-stu-cb-date-wrap" class="hidden">
+                <label for="stu-old-cb-date" class="block text-xs font-bold text-brandRed mb-1">Original Class Batch Date *</label>
+                <input id="stu-old-cb-date" type="date" class="w-full px-3 py-2.5 rounded-xl border border-red-200 text-sm" />
+              </div>
+
+              <!-- Strict Name Followed by Initial -->
+              <div>
+                <label for="stu-name" class="block text-xs font-bold text-slate-700 mb-1">Student Name (NAME + INITIAL) *</label>
+                <input id="stu-name" type="text" maxlength="100" required placeholder="e.g. KARTHIK R" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold uppercase" />
+                <p class="text-[10px] text-slate-400 mt-0.5">Format: NAME FOLLOWED BY INITIAL (e.g. PRIYA S K)</p>
+              </div>
+
+              <div>
+                <label for="stu-gender" class="block text-xs font-bold text-slate-700 mb-1">Gender *</label>
+                <select id="stu-gender" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white">
+                  <option value="MALE">MALE</option>
+                  <option value="FEMALE">FEMALE</option>
+                  <option value="OTHERS">OTHERS</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="stu-father" class="block text-xs font-bold text-slate-700 mb-1">Father's Name (NAME + INITIAL) *</label>
+                <input id="stu-father" type="text" maxlength="100" required placeholder="e.g. RAMESH K" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold uppercase" />
+              </div>
+
+              <div>
+                <label for="stu-mobile" class="block text-xs font-bold text-slate-700 mb-1">Mobile Number (Login ID) *</label>
+                <input id="stu-mobile" type="tel" maxlength="10" required placeholder="10-digit mobile" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="stu-whatsapp" class="block text-xs font-bold text-slate-700">WhatsApp Number *</label>
+                  <label class="inline-flex items-center gap-1 text-[10px] font-bold text-brandBlue cursor-pointer">
+                    <input id="stu-same-wa" type="checkbox" class="accent-brandBlue" /> Same
+                  </label>
+                </div>
+                <input id="stu-whatsapp" type="tel" maxlength="10" required placeholder="10-digit WhatsApp" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+              </div>
+
+              <div>
+                <label for="stu-degree" class="block text-xs font-bold text-slate-700 mb-1">UG Degree &amp; Major *</label>
+                <select id="stu-degree" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white"></select>
+              </div>
+
+              <div>
+                <label for="stu-grad-year" class="block text-xs font-bold text-slate-700 mb-1">Degree Completion Year *</label>
+                <select id="stu-grad-year" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white"></select>
+              </div>
+
+              <div>
+                <label for="stu-district" class="block text-xs font-bold text-slate-700 mb-1">Native District *</label>
+                <select id="stu-district" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white"></select>
+              </div>
+
+              <div>
+                <label for="stu-residence" class="block text-xs font-bold text-slate-700 mb-1">Day Scholar / Hosteller *</label>
+                <select id="stu-residence" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white">
+                  <option value="DAY SCHOLAR">DAY SCHOLAR</option>
+                  <option value="HOSTELLER">HOSTELLER</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button id="student-submit-btn" type="submit" class="px-6 py-3 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-sm font-bold shadow-md transition">
+                Save Student Profile
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Student Directory & Filters -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Student Directory (<span id="stu-count-badge">0</span>)</h2>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input id="stu-search-input" type="text" placeholder="Search UID, Name, Mobile..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-48" />
+              <select id="stu-filter-batch" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"></select>
+              <select id="stu-filter-district" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"></select>
+              <select id="stu-filter-residence" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
+                <option value="">All Residence</option>
+                <option value="DAY SCHOLAR">DAY SCHOLAR</option>
+                <option value="HOSTELLER">HOSTELLER</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Unique ID</th>
+                  <th class="py-2.5 px-3 font-bold">Name &amp; Father</th>
+                  <th class="py-2.5 px-3 font-bold">Current Batch</th>
+                  <th class="py-2.5 px-3 font-bold">Mobile / DOB</th>
+                  <th class="py-2.5 px-3 font-bold">Degree &amp; District</th>
+                  <th class="py-2.5 px-3 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="student-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 3: VENUES (GPS), BATCHES & DAILY ALLOCATION (ADMIN) -->
+      <!-- ===================================================== -->
+      <section id="tab-venues-batches" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Venue Creator with GPS -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Venues &amp; GPS Coordinates</h2>
+              <button type="button" onclick="captureVenueGPS()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-brandBlue text-xs font-bold transition">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Capture My GPS
+              </button>
+            </div>
+            <form id="venue-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Venue Name *</label>
+                <input id="venue-name" type="text" maxlength="80" required placeholder="e.g. Main Hall - Thoothukudi" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Latitude *</label>
+                <input id="venue-lat" type="number" step="any" required placeholder="8.7642" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Longitude *</label>
+                <input id="venue-lng" type="number" step="any" required placeholder="78.1348" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Allowed Radius (Meters) *</label>
+                <input id="venue-radius" type="number" min="20" max="5000" value="100" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-xs font-bold transition">Save Venue</button>
+              </div>
+            </form>
+            <div id="venues-list" class="space-y-2 pt-2 border-t border-slate-100"></div>
+          </div>
+
+          <!-- Batch Creator -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Create / Manage Batches</h2>
+            <form id="batch-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Batch Name *</label>
+                <input id="batch-name" type="text" maxlength="80" required placeholder="e.g. Class Batch 2027-A" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Batch Code (for UID) *</label>
+                <input id="batch-code" type="text" maxlength="6" required placeholder="e.g. CB1, PTB1, SB1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm uppercase font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Category *</label>
+                <select id="batch-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="Class Batch">Class Batch</option>
+                  <option value="Prelims Test Batch">Prelims Test Batch</option>
+                  <option value="Mains Test Batch">Mains Test Batch</option>
+                  <option value="Super Batch">Super Batch</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Default Venue *</label>
+                <select id="batch-default-venue" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Start Date *</label>
+                <input id="batch-start-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              </div>
+              <div class="flex items-end">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold transition">Create Batch</button>
+              </div>
+            </form>
+            <div id="batches-list" class="space-y-2 pt-2 border-t border-slate-100 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Daily Allocation Matrix: Date -> Batch -> Venue + Multiple Incharges -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Daily Venue &amp; Duty Incharge Allocation</h2>
+              <p class="text-xs text-slate-500">Assign a specific venue and single/multiple Tier 2 Incharges for each batch on any date.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-600">Date:</label>
+              <input id="alloc-date-picker" type="date" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
+            </div>
+          </div>
+          <div id="daily-allocation-matrix" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 4: BATCH TRANSFERS & ELIGIBILITY TESTS (ADMIN) -->
+      <!-- ===================================================== -->
+      <section id="tab-transfers-tests" class="tab-panel hidden space-y-5">
+        <!-- Bulk / Selective Batch Transfer Tool -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Bulk / Selective Batch Transfer</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Source Batch</label>
+              <select id="tr-source-batch" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Target Batch</label>
+              <select id="tr-target-batch" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Enrollment Method</label>
+              <select id="tr-method" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+                <option value="AUTOMATIC ROUTE">AUTOMATIC ROUTE</option>
+                <option value="ELIGIBILITY TEST">ELIGIBILITY TEST</option>
+                <option value="UPON CLEARING MAINS EXAM">UPON CLEARING MAINS EXAM</option>
+              </select>
+            </div>
+            <div id="tr-exam-name-wrap" class="hidden">
+              <label class="block text-xs font-bold text-brandRed mb-1">Mains Exam Name *</label>
+              <input id="tr-exam-name" type="text" placeholder="e.g. IBPS PO Mains 2026" class="w-full px-3 py-2.5 rounded-xl border border-red-200 text-sm" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="tr-select-all" type="checkbox" class="w-4 h-4 accent-brandNavy" /> Select All Students in Source Batch
+            </label>
+            <button type="button" onclick="executeBatchTransfer()" class="px-5 py-2.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-xs font-bold transition">Transfer Selected Students</button>
+          </div>
+          <div id="tr-student-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-60 overflow-y-auto pt-2 border-t border-slate-100"></div>
+        </div>
+
+        <!-- Eligibility / Upgradation Tests (Optional) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Eligibility / Upgradation Tests (Optional for Mains / Super Batch)</h2>
+          <form id="elig-test-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input id="et-name" type="text" required placeholder="Test Name (e.g. Super Batch Test 1)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm lg:col-span-2" />
+            <select id="et-target-batch" required class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+            <input id="et-date" type="date" required class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <button type="submit" class="py-2 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold">Create Test</button>
+          </form>
+
+          <div id="elig-tests-container" class="space-y-4 pt-3 border-t border-slate-100"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 5: REAL IBPS / BANKING EXAMS TRACKER (ADMIN) -->
+      <!-- ===================================================== -->
+      <section id="tab-ibps" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Create Real Exam Event -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Create Real IBPS / Banking Exam</h2>
+            <form id="ibps-event-form" class="flex items-center gap-2 flex-wrap">
+              <input id="ibps-event-name" type="text" required placeholder="e.g. IBPS PO 2026, SBI Clerk 2026" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <input id="ibps-event-year" type="number" min="2020" max="2035" value="2026" required class="w-24 px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-brandNavy text-white text-xs font-bold">Add Exam</button>
+            </form>
+            <div id="ibps-events-pills" class="flex flex-wrap gap-2 pt-2"></div>
+          </div>
+
+          <!-- Bulk Hall Ticket Excel Import -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Bulk Hall Ticket Upload (Google Form Excel)</h2>
+            <p class="text-xs text-slate-500">Auto-verifies Mobile Number &amp; DOB against registered student profiles.</p>
+            <div class="flex items-center gap-2 flex-wrap pt-1">
+              <button type="button" onclick="downloadIbpsTemplate()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Download Template</button>
+              <label class="px-4 py-2.5 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                Upload Hall Tickets (.xlsx/.csv)
+                <input id="ibps-excel-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Single Hall Ticket Entry Form -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h2 class="text-sm font-extrabold text-brandNavy">Add Single Exam Hall Ticket Record</h2>
+          <form id="ibps-record-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <select id="ir-exam" required class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+            <input id="ir-mobile" type="tel" maxlength="10" required placeholder="Mobile Number (10 digits)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="ir-dob" type="date" required class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="ir-roll" type="text" required placeholder="Roll Number" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="ir-reg" type="text" required placeholder="Register Number" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="ir-date" type="date" required class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="ir-slot" type="text" required placeholder="Exam Slot (e.g. Shift 1 - 9 AM)" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="ir-center" type="text" required placeholder="Exam Center Name" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-brandNavy text-white text-xs font-bold">Save &amp; Cross-Verify Hall Ticket</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Exam Records Table with Stage-wise Result Updaters -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Real IBPS Exam Records &amp; Results</h2>
+            <select id="ibps-filter-exam" class="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"></select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 uppercase text-[11px] border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Exam &amp; Date</th>
+                  <th class="py-2.5 px-3 font-bold">Student &amp; Verification</th>
+                  <th class="py-2.5 px-3 font-bold">Roll / Reg / Center</th>
+                  <th class="py-2.5 px-3 font-bold">Prelims</th>
+                  <th class="py-2.5 px-3 font-bold">Mains</th>
+                  <th class="py-2.5 px-3 font-bold">Interview</th>
+                </tr>
+              </thead>
+              <tbody id="ibps-records-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 6: INTEGRATED STAFF SESSIONS (ADMIN & INCHARGE) -->
+      <!-- ===================================================== -->
+      <section id="tab-staff-sessions" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Log Staff Class Session (Integrated Staff Attendance)</h2>
+              <p class="text-xs text-slate-500">Syncs directly with <code class="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">suresh_attendance_app/main/attendance</code>.</p>
+            </div>
+            <input id="ss-date" type="date" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
+          </div>
+
+          <form id="staff-session-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Batch *</label>
+              <select id="ss-batch" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Staff Name *</label>
+              <input id="ss-staff-name" type="text" maxlength="100" required placeholder="e.g. Staff A (Quants)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Subject *</label>
+              <input id="ss-subject" type="text" maxlength="100" required placeholder="e.g. Quants / Reasoning" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Students Present</label>
+              <input id="ss-students" type="number" min="0" max="9999" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+
+            <!-- From Time -->
+            <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">From Timing *</label>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="ss-fh" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold"></select>
+                <select id="ss-fm" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold"></select>
+                <select id="ss-fa" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold"><option value="AM">A.M.</option><option value="PM">P.M.</option></select>
+              </div>
+            </div>
+
+            <!-- To Time -->
+            <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">To Timing *</label>
+              <div class="grid grid-cols-3 gap-2">
+                <select id="ss-th" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold"></select>
+                <select id="ss-tm" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold"></select>
+                <select id="ss-ta" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold"><option value="AM">A.M.</option><option value="PM">P.M.</option></select>
+              </div>
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Work Description *</label>
+              <input id="ss-desc" type="text" maxlength="100" required placeholder="Topic covered in class..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold">Save Staff Session</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Recorded Staff Sessions for Selected Date</h2>
+          <div id="staff-sessions-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 7: COMPREHENSIVE EXCEL REPORTS CENTER (ADMIN) -->
+      <!-- ===================================================== -->
+      <section id="tab-reports" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-brandNavy">Excel (.xlsx) Reports Center</h2>
+              <p class="text-xs text-slate-500">Generate instant multi-sheet Excel reports for every module in the portal.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-600">Report Month:</label>
+              <input id="rep-month-picker" type="month" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-brandNavy">1. Student Master Database</h3>
+                <p class="text-xs text-slate-500 mt-1">All registered New &amp; Old students with Unique IDs, batches, degrees &amp; contact info.</p>
+              </div>
+              <button type="button" onclick="exportStudentMasterExcel()" class="w-full py-2.5 rounded-xl bg-brandNavy hover:bg-slate-800 text-white text-xs font-bold">Download .xlsx</button>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-brandGreen">2. Student Attendance Report</h3>
+                <p class="text-xs text-slate-500 mt-1">3-Sheet workbook: Attendance Log, Batch-wise Summary &amp; Student-wise Summary.</p>
+              </div>
+              <button type="button" onclick="exportStudentAttendanceExcel()" class="w-full py-2.5 rounded-xl bg-brandGreen hover:bg-emerald-700 text-white text-xs font-bold">Download 3-Sheet .xlsx</button>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-brandBlue">3. Batch Transfer History</h3>
+                <p class="text-xs text-slate-500 mt-1">Complete progression log (Class -> Prelims -> Mains -> Super Batch) &amp; enrollment methods.</p>
+              </div>
+              <button type="button" onclick="exportBatchTransferExcel()" class="w-full py-2.5 rounded-xl bg-brandBlue hover:bg-sky-700 text-white text-xs font-bold">Download .xlsx</button>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-purple-700">4. Eligibility / Upgradation Tests</h3>
+                <p class="text-xs text-slate-500 mt-1">All test candidates, attendance, marks, pass/fail status &amp; promotions.</p>
+              </div>
+              <button type="button" onclick="exportEligibilityExcel()" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold">Download .xlsx</button>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-brandRed">5. Real IBPS Exams &amp; Results</h3>
+                <p class="text-xs text-slate-500 mt-1">Hall tickets, Mobile/DOB cross-verification status &amp; Prelims/Mains/Interview results.</p>
+              </div>
+              <button type="button" onclick="exportIbpsExcel()" class="w-full py-2.5 rounded-xl bg-brandRed hover:bg-red-700 text-white text-xs font-bold">Download .xlsx</button>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-amber-700">6. Staff Sessions Monthly Report</h3>
+                <p class="text-xs text-slate-500 mt-1">Integrated staff class timings, durations, subjects &amp; session counts.</p>
+              </div>
+              <button type="button" onclick="exportStaffSessionsExcel()" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Download .xlsx</button>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3 sm:col-span-2 lg:col-span-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-800">7. Full Permanent Audit Log</h3>
+                <p class="text-xs text-slate-500 mt-1">Complete tamper-evident log of every admission, edit, attendance check-in, verification, transfer &amp; deletion.</p>
+              </div>
+              <button type="button" onclick="exportAuditLogExcel()" class="sm:w-64 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Download Audit Log .xlsx</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 8: PERMANENT AUDIT LOG (ADMIN ONLY) -->
+      <!-- ===================================================== -->
+      <section id="tab-audit" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Permanent Tamper-Evident Audit Log</h2>
+            <p class="text-xs text-slate-500">Append-only record of every action across Student &amp; Staff modules (cannot be cleared).</p>
+          </div>
+          <input id="audit-search" type="text" placeholder="Filter by action, user, UID..." class="px-3 py-2 rounded-xl border border-slate-200 text-xs w-full sm:w-64" />
+        </div>
+        <div id="audit-log-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 9: ADMIN SETTINGS & USER/PASSWORD MANAGEMENT -->
+      <!-- ===================================================== -->
+      <section id="tab-settings" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Tier 2 Incharge Management -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Tier 2 Incharge / Staff Accounts</h2>
+            <form id="incharge-form" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="inc-id" type="text" minlength="4" maxlength="6" required placeholder="ID (e.g. CBI1)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold uppercase" />
+              <input id="inc-name" type="text" maxlength="80" required placeholder="Incharge Name" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <input id="inc-pass" type="text" maxlength="50" required placeholder="Password" class="px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <button type="submit" class="sm:col-span-3 py-2.5 rounded-xl bg-brandNavy text-white text-xs font-bold">Add / Update Incharge</button>
+            </form>
+            <div id="incharges-list" class="space-y-2 pt-2 border-t border-slate-100"></div>
+          </div>
+
+          <!-- Global Visibility, GPS Override & Password Management -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Portal Controls &amp; Password Management</h2>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div>
+                <p class="text-xs font-bold text-slate-800">Global Student Visibility</p>
+                <p class="text-[11px] text-slate-500">Hide attendance &amp; exam history from all students</p>
+              </div>
+              <button id="set-global-hide-btn" type="button" onclick="toggleGlobalHide()" class="px-3 py-1.5 rounded-lg text-xs font-bold border"></button>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+              <div>
+                <p class="text-xs font-bold text-amber-900">Indoor / Demo GPS Test Override</p>
+                <p class="text-[11px] text-amber-700">Allow students to toggle simulated GPS inside venue for testing</p>
+              </div>
+              <button id="set-gps-override-btn" type="button" onclick="toggleGpsTestOverride()" class="px-3 py-1.5 rounded-lg text-xs font-bold border"></button>
+            </div>
+
+            <!-- Admin Password -->
+            <form id="admin-pass-form" class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <input id="set-new-admin-pass" type="password" required placeholder="New Admin Password" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Update Admin Pass</button>
+            </form>
+
+            <!-- Student Password Reset -->
+            <form id="stu-pass-reset-form" class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <input id="set-reset-stu-mobile" type="tel" maxlength="10" required placeholder="Student Mobile" class="w-36 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <input id="set-reset-stu-pass" type="text" required placeholder="New Pass (DDMMYYYY)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-brandBlue text-white text-xs font-bold">Reset Student</button>
+            </form>
+          </div>
+
+          <!-- Custom App Logo Upload -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Custom App Logo</h2>
+            <p class="text-xs text-slate-500">Upload a PNG/JPG/WebP logo (under 400KB) to replace the default Suresh' Banking emblem.</p>
+            <div class="flex items-center gap-3 flex-wrap">
+              <input id="logo-file-input" type="file" accept="image/*" class="text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-brandNavy" />
+              <button type="button" onclick="resetAppLogo()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Reset Default</button>
+            </div>
+          </div>
+
+          <!-- Full JSON Backup Export / Import -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+            <h2 class="text-sm sm:text-base font-extrabold text-brandNavy">Full Database Backup (.json)</h2>
+            <p class="text-xs text-slate-500">Export or restore the complete portal database (students, batches, venues, exams, staff sessions &amp; audit logs).</p>
+            <div class="flex items-center gap-3 flex-wrap">
+              <button type="button" onclick="exportFullJSON()" class="px-4 py-2.5 rounded-xl bg-brandNavy text-white text-xs font-bold">Export JSON Backup</button>
+              <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                Import JSON Backup
+                <input id="import-json-file" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC (FIREBASE v10 + OFFLINE FALLBACK) -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      initializeFirestore,
+      getFirestore,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      deleteDoc,
+      collection,
+      query,
+      where,
+      limit
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    /* ============================================================
+       1. EMBEDDED FIREBASE CONFIG & CONSTANTS
+       ============================================================ */
+    const userFirebaseConfig = {
+      apiKey: "AIzaSyA_z_l76Yfxy2UkntxF9csD3uYdsPGWfww",
+      authDomain: "suresh-banking-proj.firebaseapp.com",
+      projectId: "suresh-banking-proj",
+      storageBucket: "suresh-banking-proj.firebasestorage.app",
+      messagingSenderId: "359099363542",
+      appId: "1:359099363542:web:2ff567d69d9fba6f61d977",
+      measurementId: "G-4EZX8N2EYK"
+    };
+
+    const LOCAL_KEY = 'suresh_unified_student_staff_portal_v1';
+
+    const UG_DEGREES = [
+      'B.E. Mechanical', 'B.E. ECE', 'B.E. EEE', 'B.E. Civil', 'B.E. CSE',
+      'B.Tech IT', 'B.Tech Biotech', 'B.Sc Mathematics', 'B.Sc Physics',
+      'B.Sc Chemistry', 'B.Sc Computer Science', 'B.Sc Agriculture',
+      'B.Sc Botany/Zoology', 'B.Com General', 'B.Com CS', 'B.Com A&F',
+      'BBA', 'BCA', 'B.A. English', 'B.A. Economics', 'B.A. History',
+      'B.A. Tamil', 'B.Pharm', 'B.V.Sc', 'Other Eligible Degree'
+    ];
+
+    const TN_DISTRICTS = [
+      'Ariyalur', 'Chengalpattu', 'Chennai', 'Coimbatore', 'Cuddalore', 'Dharmapuri',
+      'Dindigul', 'Erode', 'Kallakurichi', 'Kanchipuram', 'Kanyakumari', 'Karur',
+      'Krishnagiri', 'Madurai', 'Mayiladuthurai', 'Nagapattinam', 'Namakkal', 'Nilgiris',
+      'Perambalur', 'Pudukkottai', 'Ramanathapuram', 'Ranipet', 'Salem', 'Sivaganga',
+      'Tenkasi', 'Thanjavur', 'Theni', 'Thoothukudi', 'Tiruchirappalli', 'Tirunelveli',
+      'Tirupathur', 'Tiruppur', 'Tiruvallur', 'Tiruvannamalai', 'Tiruvarur', 'Vellore',
+      'Viluppuram', 'Virudhunagar', 'Other State'
+    ];
+
+    let fbApp = null, db = null, auth = null;
+    let isCloudConnected = false;
+    let currentUser = null; // { role: 'admin'|'incharge'|'student', id, name, studentObj? }
+    let activeTab = 'dashboard';
+    let editingStudentUid = null;
+
+    // Firestore Path Helpers
+    const publicDailyDoc = () => doc(db, 'suresh_student_portal', 'main', 'config', 'public_daily');
+    const studentsCol = () => collection(db, 'suresh_student_portal', 'main', 'students');
+    const studentDoc = (uid) => doc(db, 'suresh_student_portal', 'main', 'students', String(uid));
+    const attendanceCol = () => collection(db, 'suresh_student_portal', 'main', 'attendance');
+    const attendanceDoc = (id) => doc(db, 'suresh_student_portal', 'main', 'attendance', String(id));
+    const inchargesCol = () => collection(db, 'suresh_student_portal', 'main', 'incharges');
+    const inchargeDoc = (id) => doc(db, 'suresh_student_portal', 'main', 'incharges', String(id));
+    const eligTestsCol = () => collection(db, 'suresh_student_portal', 'main', 'eligibility_tests');
+    const eligTestDoc = (id) => doc(db, 'suresh_student_portal', 'main', 'eligibility_tests', String(id));
+    const ibpsExamsCol = () => collection(db, 'suresh_student_portal', 'main', 'ibps_exams');
+    const ibpsExamDoc = (id) => doc(db, 'suresh_student_portal', 'main', 'ibps_exams', String(id));
+    const ibpsRecordsCol = () => collection(db, 'suresh_student_portal', 'main', 'ibps_records');
+    const ibpsRecordDoc = (id) => doc(db, 'suresh_student_portal', 'main', 'ibps_records', String(id));
+    const auditCol = () => collection(db, 'suresh_student_portal', 'main', 'audit_logs');
+    const auditDoc = (id) => doc(db, 'suresh_student_portal', 'main', 'audit_logs', String(id));
+    const staffAttCol = () => collection(db, 'suresh_attendance_app', 'main', 'attendance');
+    const staffAttDoc = (id) => doc(db, 'suresh_attendance_app', 'main', 'attendance', String(id));
+
+    /* ============================================================
+       2. DATE, VALIDATION & HAVERSINE HELPERS
+       ============================================================ */
+    function getTodayISO() {
+      const n = new Date();
+      return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+    }
+
+    function getCurrentMonthISO() { return getTodayISO().slice(0, 7); }
+
+    function dobToPassword(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return String(isoDate || '').replace(/\D/g, '');
+      const [y, m, d] = isoDate.split('-');
+      return `${d}${m}${y}`;
+    }
+
+    // STRICT VALIDATION: "NAME FOLLOWED BY INITIAL" (e.g., KARTHIK R, PRIYA S K)
+    function validateNameWithTrailingInitial(raw) {
+      const cleaned = String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
+      // Must have at least 2 parts; first part >= 2 letters (rejects leading initial like "R KARTHIK" or "R. KARTHIK");
+      // last part must be a single letter initial (1 char A-Z)
+      const parts = cleaned.split(' ');
+      if (parts.length < 2) return { ok: false, value: cleaned, error: 'Must be NAME FOLLOWED BY INITIAL (e.g. KARTHIK R).' };
+      if (!/^[A-Z]{2,}$/.test(parts[0])) return { ok: false, value: cleaned, error: 'Leading initials are not allowed. Start with full name (e.g. KARTHIK R).' };
+      const last = parts[parts.length - 1];
+      if (!/^[A-Z]$/.test(last)) return { ok: false, value: cleaned, error: 'Must end with a single-letter initial (e.g. KARTHIK R or PRIYA S K).' };
+      if (parts.some(p => !/^[A-Z]+$/.test(p))) return { ok: false, value: cleaned, error: 'Use letters and spaces only (no dots or special characters).' };
+      return { ok: true, value: cleaned };
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatTimeLabel(h, m, a) {
+      return `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')} ${a === 'AM' ? 'A.M.' : 'P.M.'}`;
+    }
+
+    function to24Mins(h, m, a) {
+      let hr = Number(h) % 12;
+      if (a === 'PM') hr += 12;
+      return hr * 60 + Number(m);
+    }
+
+    function formatDuration(mins) {
+      if (mins <= 0) return 'Invalid';
+      const h = Math.floor(mins / 60), m = mins % 60;
+      return `${h}h ${m}m`;
+    }
+
+    /* ============================================================
+       3. DEMO SEED DATA & LOCAL CACHE
+       ============================================================ */
+    function createDemoDB() {
+      const today = getTodayISO();
+      return {
+        config: {
+          adminPassword: 'admin123',
+          customLogo: null,
+          globalHideAttendance: false,
+          allowGpsTestOverride: true,
+          lockedDates: {},
+          hiddenDates: {},
+          venues: [
+            { id: 'ven_1', name: 'Main Hall - Thoothukudi', lat: 8.7642, lng: 78.1348, radius: 150 },
+            { id: 'ven_2', name: 'Annex Block - Test Lab', lat: 8.7660, lng: 78.1365, radius: 120 }
+          ],
+          batches: [
+            { id: 'bat_cb1', name: 'Class Batch 2027-A', code: 'CB1', category: 'Class Batch', startDate: '2026-11-01', endDate: '', defaultVenueId: 'ven_1', active: true },
+            { id: 'bat_ptb1', name: 'Prelims Test Batch 1', code: 'PTB1', category: 'Prelims Test Batch', startDate: '2026-10-01', endDate: '', defaultVenueId: 'ven_2', active: true },
+            { id: 'bat_mtb1', name: 'Mains Test Batch 1', code: 'MTB1', category: 'Mains Test Batch', startDate: '2026-09-15', endDate: '', defaultVenueId: 'ven_2', active: true },
+            { id: 'bat_sb1', name: 'Super Batch 2026', code: 'SB1', category: 'Super Batch', startDate: '2026-08-01', endDate: '', defaultVenueId: 'ven_1', active: true }
+          ],
+          dailySchedule: {
+            [today]: {
+              bat_cb1: { venueId: 'ven_1', inchargeIds: ['CBI1'] },
+              bat_ptb1: { venueId: 'ven_2', inchargeIds: ['CBI1', 'CBI2'] },
+              bat_sb1: { venueId: 'ven_1', inchargeIds: ['CBI2'] }
+            }
+          }
+        },
+        incharges: [
+          { id: 'CBI1', name: 'Ravi Kumar', password: '1234', designation: 'Incharge' },
+          { id: 'CBI2', name: 'Meena S', password: '1234', designation: 'Incharge' }
+        ],
+        students: [
+          {
+            uniqueId: '2027CB10001', studentType: 'NEW', currentBatchId: 'bat_cb1', currentBatchName: 'Class Batch 2027-A',
+            enrolledDate: '2026-11-01', oldClassBatch: '', oldClassBatchDate: '',
+            name: 'KARTHIK R', gender: 'MALE', fatherName: 'RAMESH K',
+            mobile: '9876543210', whatsapp: '9876543210', dob: '2002-08-15', password: '15082002',
+            degree: 'B.E. Mechanical', gradYear: '2024', district: 'Thoothukudi', residence: 'DAY SCHOLAR',
+            batchHistory: [{ batchId: 'bat_cb1', batchName: 'Class Batch 2027-A', enrolledDate: '2026-11-01', method: 'ADMISSION', note: 'New Admission' }]
+          },
+          {
+            uniqueId: '2027CB10002', studentType: 'NEW', currentBatchId: 'bat_cb1', currentBatchName: 'Class Batch 2027-A',
+            enrolledDate: '2026-11-01', oldClassBatch: '', oldClassBatchDate: '',
+            name: 'PRIYA S K', gender: 'FEMALE', fatherName: 'SURESH K',
+            mobile: '9876543211', whatsapp: '9876543211', dob: '2003-03-22', password: '22032003',
+            degree: 'B.Sc Mathematics', gradYear: '2024', district: 'Tirunelveli', residence: 'HOSTELLER',
+            batchHistory: [{ batchId: 'bat_cb1', batchName: 'Class Batch 2027-A', enrolledDate: '2026-11-01', method: 'ADMISSION', note: 'New Admission' }]
+          },
+          {
+            uniqueId: '2027PTB10003', studentType: 'OLD', currentBatchId: 'bat_ptb1', currentBatchName: 'Prelims Test Batch 1',
+            enrolledDate: '2026-10-01', oldClassBatch: 'Class Batch 2025-B', oldClassBatchDate: '2025-06-10',
+            name: 'ARUN KUMAR M', gender: 'MALE', fatherName: 'MURUGAN S',
+            mobile: '9876543212', whatsapp: '9876543212', dob: '2001-11-05', password: '05112001',
+            degree: 'B.Com General', gradYear: '2023', district: 'Madurai', residence: 'HOSTELLER',
+            batchHistory: [
+              { batchId: 'old_cb', batchName: 'Class Batch 2025-B', enrolledDate: '2025-06-10', method: 'OLD_RECORD', note: 'Legacy Class Batch' },
+              { batchId: 'bat_ptb1', batchName: 'Prelims Test Batch 1', enrolledDate: '2026-10-01', method: 'AUTOMATIC ROUTE', note: 'Completed Class Batch' }
+            ]
+          },
+          {
+            uniqueId: '2027SB10004', studentType: 'OLD', currentBatchId: 'bat_sb1', currentBatchName: 'Super Batch 2026',
+            enrolledDate: '2026-08-01', oldClassBatch: 'Class Batch 2025-A', oldClassBatchDate: '2025-01-15',
+            name: 'DIVYA L', gender: 'FEMALE', fatherName: 'LAKSHMANAN P',
+            mobile: '9876543213', whatsapp: '9876543213', dob: '2002-01-19', password: '19012002',
+            degree: 'B.E. ECE', gradYear: '2023', district: 'Thoothukudi', residence: 'DAY SCHOLAR',
+            batchHistory: [
+              { batchId: 'old_cb', batchName: 'Class Batch 2025-A', enrolledDate: '2025-01-15', method: 'OLD_RECORD', note: 'Legacy Class Batch' },
+              { batchId: 'bat_sb1', batchName: 'Super Batch 2026', enrolledDate: '2026-08-01', method: 'UPON CLEARING MAINS EXAM', note: 'SBI Clerk Mains 2026' }
+            ]
+          },
+          {
+            uniqueId: '2027CB10005', studentType: 'NEW', currentBatchId: 'bat_cb1', currentBatchName: 'Class Batch 2027-A',
+            enrolledDate: '2026-11-05', oldClassBatch: '', oldClassBatchDate: '',
+            name: 'VIGNESHWARAN V', gender: 'MALE', fatherName: 'VELMURUGAN T',
+            mobile: '9876543214', whatsapp: '9876543214', dob: '2003-07-10', password: '10072003',
+            degree: 'BCA', gradYear: '2024', district: 'Tenkasi', residence: 'HOSTELLER',
+            batchHistory: [{ batchId: 'bat_cb1', batchName: 'Class Batch 2027-A', enrolledDate: '2026-11-05', method: 'ADMISSION', note: 'New Admission' }]
+          }
+        ],
+        attendance: [
+          {
+            id: `${today}_2027CB10001_bat_cb1`, date: today, uniqueId: '2027CB10001', studentName: 'KARTHIK R', mobile: '9876543210',
+            batchId: 'bat_cb1', batchName: 'Class Batch 2027-A', venueId: 'ven_1', venueName: 'Main Hall - Thoothukudi',
+            distanceMeters: 24, markedAt: new Date().toISOString(), status: 'VERIFIED', verifiedBy: 'Ravi Kumar (CBI1)'
+          },
+          {
+            id: `${today}_2027CB10002_bat_cb1`, date: today, uniqueId: '2027CB10002', studentName: 'PRIYA S K', mobile: '9876543211',
+            batchId: 'bat_cb1', batchName: 'Class Batch 2027-A', venueId: 'ven_1', venueName: 'Main Hall - Thoothukudi',
+            distanceMeters: 41, markedAt: new Date().toISOString(), status: 'PENDING', verifiedBy: ''
+          }
+        ],
+        eligibilityTests: [
+          {
+            id: 'et_seed_1', name: 'Super Batch Eligibility Test #1', targetBatchId: 'bat_sb1', targetBatchName: 'Super Batch 2026',
+            date: today,
+            candidates: [
+              { uniqueId: '2027PTB10003', name: 'ARUN KUMAR M', attended: true, marks: 78, status: 'PASSED', promoted: false }
+            ]
+          }
+        ],
+        ibpsExams: [
+          { id: 'ibps_1', name: 'IBPS PO 2026', year: '2026' },
+          { id: 'ibps_2', name: 'SBI Clerk 2026', year: '2026' }
+        ],
+        ibpsRecords: [
+          {
+            id: 'ir_seed_1', examId: 'ibps_1', examName: 'IBPS PO 2026',
+            uniqueId: '2027SB10004', studentName: 'DIVYA L', mobile: '9876543213', dob: '2002-01-19',
+            rollNo: '2451008912', regNo: '214098711', examDate: '2026-10-18', examSlot: 'Shift 1 - 09:00 AM',
+            examCenter: 'ION Digital Zone, Tirunelveli', verification: 'VERIFIED',
+            prelims: 'Cleared', mains: 'Pending', interview: 'Pending'
+          }
+        ],
+        staffSessions: [
+          {
+            id: 'ss_seed_1', date: today, batchId: 'bat_cb1', batch: 'Class Batch 2027-A',
+            staffName: 'Staff A (Quants)', subject: 'Quants',
+            fromHour: 6, fromMin: 0, fromAmPm: 'AM', toHour: 9, toMin: 0, toAmPm: 'AM',
+            durationMinutes: 180, description: 'Time & Work Shortcuts', studentsPresent: 145,
+            markedByDisplay: 'Ravi Kumar (CBI1)', createdAt: new Date().toISOString()
+          }
+        ],
+        auditLogs: [
+          { id: 'log_seed_1', timestamp: new Date().toISOString(), action: 'SYSTEM_INIT', actor: 'System', target: 'Portal', details: 'Initialized Suresh Banking Student & Staff Portal.' }
+        ]
+      };
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return createDemoDB();
+    }
+
+    function saveLocal() {
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(DB)); } catch (_) {}
+    }
+
+    let DB = loadLocal();
+
+    /* ============================================================
+       4. UI UTILITIES: LOGO, TOAST, CONFIRM MODAL, SYNC BADGE
+       ============================================================ */
+    function getDefaultLogoSVG(hClass = 'h-14') {
+      return `
+        <svg viewBox="0 0 360 110" class="${hClass} w-auto select-none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="52" cy="56" r="38" fill="#0B3C5D" />
+          <path d="M35 32 C48 25, 68 30, 74 44 C78 54, 68 62, 62 72 C56 80, 40 82, 30 70 C24 62, 26 42, 35 32 Z" fill="#FFFFFF" opacity="0.92" />
+          <path d="M78 14 C62 24, 52 38, 60 54 C68 70, 76 82, 54 98" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" />
+          <path d="M78 14 C62 24, 52 38, 60 54 C68 70, 76 82, 54 98" fill="none" stroke="#D62828" stroke-width="6.5" stroke-linecap="round" />
+          <text x="108" y="47" font-family="Inter, sans-serif" font-weight="900" font-style="italic" font-size="38" fill="#D62828" letter-spacing="1">SURESH'</text>
+          <rect x="108" y="55" width="235" height="4" rx="2" fill="#1B8A4C" />
+          <text x="108" y="92" font-family="Inter, sans-serif" font-weight="900" font-style="italic" font-size="34" fill="#1B8A4C" letter-spacing="1.5">BANKING</text>
+        </svg>
+      `;
+    }
+
+    function renderLogos() {
+      const l = document.getElementById('login-logo-container');
+      const h = document.getElementById('header-logo-container');
+      if (DB.config.customLogo) {
+        if (l) l.innerHTML = `<img src="${DB.config.customLogo}" alt="Logo" class="h-14 max-w-[240px] object-contain rounded-lg" />`;
+        if (h) h.innerHTML = `<img src="${DB.config.customLogo}" alt="Logo" class="h-9 max-w-[130px] object-contain rounded-md" />`;
+      } else {
+        if (l) l.innerHTML = getDefaultLogoSVG('h-14');
+        if (h) h.innerHTML = getDefaultLogoSVG('h-9');
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const cls = {
+        success: 'bg-brandGreen text-white',
+        error: 'bg-brandRed text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-brandNavy text-white'
+      }[type] || 'bg-brandNavy text-white';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold ${cls} transition-opacity duration-300`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function showConfirm(title, msg, onOk) {
+      const m = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      const ok = document.getElementById('confirm-ok-btn');
+      const cancel = document.getElementById('confirm-cancel-btn');
+      const close = () => { m.classList.add('hidden'); m.classList.remove('flex'); ok.onclick = null; cancel.onclick = null; };
+      ok.onclick = () => { close(); onOk(); };
+      cancel.onclick = close;
+    }
+
+    function setSyncBadge(state) {
+      const map = {
+        synced: { cls: 'bg-emerald-50 text-brandGreen border-emerald-200', dot: 'bg-brandGreen', label: 'Cloud Synced' },
+        syncing: { cls: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500 animate-pulse', label: 'Syncing...' },
+        offline: { cls: 'bg-slate-100 text-slate-600 border-slate-300', dot: 'bg-slate-400', label: 'Offline Mode' }
+      };
+      const cfg = map[state] || map.offline;
+      const html = `<span class="w-2 h-2 rounded-full ${cfg.dot}"></span><span>${cfg.label}</span>`;
+      ['login-sync-badge', 'header-sync-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${cfg.cls}`; el.innerHTML = html; }
+      });
+      const retry = document.getElementById('login-retry-btn');
+      if (retry) retry.classList.toggle('hidden', state === 'synced');
+    }
+
+    /* ============================================================
+       5. FIREBASE INIT & SCALABLE CLOUD SYNC
+       ============================================================ */
+    async function initFirebase() {
+      setSyncBadge('syncing');
+      try {
+        fbApp = getApps().length ? getApps()[0] : initializeApp(userFirebaseConfig);
+        auth = getAuth(fbApp);
+        try {
+          db = initializeFirestore(fbApp, { experimentalForceLongPolling: true, useFetchStreams: false });
+        } catch (_) {
+          db = getFirestore(fbApp);
+        }
+        try {
+          if (!auth.currentUser) await signInAnonymously(auth);
+        } catch (_) {}
+
+        // 1 SINGLE READ on boot: load compact config/public_daily document
+        const cfgSnap = await getDoc(publicDailyDoc());
+        if (cfgSnap.exists()) {
+          DB.config = { ...DB.config, ...cfgSnap.data() };
+          saveLocal();
+          renderLogos();
+        } else {
+          // Seed initial config if empty
+          await setDoc(publicDailyDoc(), DB.config);
+        }
+        isCloudConnected = true;
+        setSyncBadge('synced');
+      } catch (err) {
+        console.warn('Running in offline/localStorage mode:', err);
+        isCloudConnected = false;
+        setSyncBadge('offline');
+      }
+    }
+
+    function retryFirebaseConnection() { initFirebase(); }
+
+    // Admin / Incharge full sync (ONLY called for Admin/Incharge, NEVER for 2,000+ Student logins!)
+    async function syncAdminCollectionsFromCloud() {
+      if (!isCloudConnected || !db) return;
+      setSyncBadge('syncing');
+      try {
+        const [stSnap, incSnap, attSnap, etSnap, ieSnap, irSnap, auSnap, ssSnap] = await Promise.all([
+          getDocs(studentsCol()),
+          getDocs(inchargesCol()),
+          getDocs(attendanceCol()),
+          getDocs(eligTestsCol()),
+          getDocs(ibpsExamsCol()),
+          getDocs(ibpsRecordsCol()),
+          getDocs(auditCol()),
+          getDocs(staffAttCol())
+        ]);
+        if (!stSnap.empty) DB.students = stSnap.docs.map(d => d.data());
+        if (!incSnap.empty) DB.incharges = incSnap.docs.map(d => d.data());
+        if (!attSnap.empty) DB.attendance = attSnap.docs.map(d => d.data());
+        if (!etSnap.empty) DB.eligibilityTests = etSnap.docs.map(d => d.data());
+        if (!ieSnap.empty) DB.ibpsExams = ieSnap.docs.map(d => d.data());
+        if (!irSnap.empty) DB.ibpsRecords = irSnap.docs.map(d => d.data());
+        if (!auSnap.empty) DB.auditLogs = auSnap.docs.map(d => d.data()).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+        if (!ssSnap.empty) DB.staffSessions = ssSnap.docs.map(d => d.data());
+        saveLocal();
+        setSyncBadge('synced');
+      } catch (err) {
+        console.warn('Cloud fetch fallback to local:', err);
+        setSyncBadge('offline');
+      }
+    }
+
+    async function cloudWrite(refFn, data) {
+      saveLocal();
+      if (!isCloudConnected || !db) return;
+      try { await setDoc(refFn(), data); } catch (e) { console.warn('Cloud write error:', e); }
+    }
+
+    async function cloudDelete(refFn) {
+      saveLocal();
+      if (!isCloudConnected || !db) return;
+      try { await deleteDoc(refFn()); } catch (e) { console.warn('Cloud delete error:', e); }
+    }
+
+    async function logAudit(action, target, details, snapshot = null) {
+      const actor = currentUser ? `${currentUser.name} (${currentUser.id})` : 'System';
+      const entry = {
+        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toISOString(),
+        action,
+        actor,
+        target: String(target || ''),
+        details: String(details || ''),
+        snapshot: snapshot || ''
+      };
+      DB.auditLogs.unshift(entry);
+      await cloudWrite(() => auditDoc(entry.id), entry);
+    }
+
+    /* ============================================================
+       6. THREE-TIER LOGIN (SCALABLE 1-READ STUDENT QUERY)
+       ============================================================ */
+    let selectedLoginHint = 'student';
+    function setLoginRoleHint(role) {
+      selectedLoginHint = role;
+      ['student', 'incharge', 'admin'].forEach(r => {
+        const btn = document.getElementById(`role-pill-${r}`);
+        btn.className = r === role
+          ? 'py-2 rounded-xl text-xs font-bold transition bg-brandNavy text-white shadow-sm'
+          : 'py-2 rounded-xl text-xs font-bold transition text-slate-600 hover:text-brandNavy';
+      });
+      const idLbl = document.getElementById('login-id-label');
+      const idInp = document.getElementById('login-id');
+      const pwLbl = document.getElementById('login-pass-label');
+      const pwInp = document.getElementById('login-password');
+      if (role === 'student') {
+        idLbl.textContent = '10-Digit Mobile Number'; idInp.placeholder = 'e.g. 9876543210';
+        pwLbl.textContent = 'Password (DOB: DDMMYYYY)'; pwInp.placeholder = 'e.g. 15082002';
+      } else if (role === 'incharge') {
+        idLbl.textContent = 'Incharge Staff ID (4–6 Chars)'; idInp.placeholder = 'e.g. CBI1';
+        pwLbl.textContent = 'Password'; pwInp.placeholder = 'Enter password';
+      } else {
+        idLbl.textContent = 'Admin Username'; idInp.placeholder = 'admin';
+        pwLbl.textContent = 'Admin Password'; pwInp.placeholder = 'Enter admin password';
+      }
+    }
+
+    function quickFillLogin(id, pass, role) {
+      setLoginRoleHint(role);
+      document.getElementById('login-id').value = id;
+      document.getElementById('login-password').value = pass;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rawId = document.getElementById('login-id').value.trim();
+      const pass = document.getElementById('login-password').value.trim();
+
+      // 1. Admin Login
+      if (rawId.toLowerCase() === 'admin') {
+        if (pass !== DB.config.adminPassword) { showToast('Incorrect Admin password.', 'error'); return; }
+        await syncAdminCollectionsFromCloud();
+        enterApp({ role: 'admin', id: 'ADMIN', name: 'Administrator' });
+        return;
+      }
+
+      // 2. Tier 2 Incharge Login (4-6 alphanumeric)
+      const upperId = rawId.toUpperCase();
+      if (/^[A-Z0-9]{4,6}$/.test(upperId) && !/^\d{10}$/.test(rawId)) {
+        if (isCloudConnected && db) {
+          try {
+            const incSnap = await getDoc(inchargeDoc(upperId));
+            if (incSnap.exists()) {
+              const inc = incSnap.data();
+              if (!DB.incharges.some(i => i.id === inc.id)) DB.incharges.push(inc);
+            }
+          } catch (_) {}
+        }
+        const inc = DB.incharges.find(i => i.id.toUpperCase() === upperId && i.password === pass);
+        if (!inc) { showToast('Invalid Incharge ID or Password.', 'error'); return; }
+        await syncAdminCollectionsFromCloud();
+        enterApp({ role: 'incharge', id: inc.id, name: inc.name });
+        return;
+      }
+
+      // 3. Tier 3 Student Login — SCALABLE 1-READ QUERY (where mobile == mobile, limit 1)
+      if (/^\d{10}$/.test(rawId)) {
+        let student = null;
+        if (isCloudConnected && db) {
+          try {
+            const q = query(studentsCol(), where('mobile', '==', rawId), limit(1));
+            const snap = await getDocs(q);
+            if (!snap.empty) student = snap.docs[0].data();
+          } catch (err) { console.warn('Student query fallback:', err); }
+        }
+        if (!student) {
+          student = DB.students.find(s => s.mobile === rawId);
+        }
+        if (!student || student.password !== pass) {
+          showToast('Invalid Mobile Number or DOB Password (DDMMYYYY).', 'error');
+          return;
+        }
+        // Fetch ONLY this student's own attendance & IBPS records (scalable)
+        if (isCloudConnected && db) {
+          try {
+            const [myAtt, myIbps] = await Promise.all([
+              getDocs(query(attendanceCol(), where('uniqueId', '==', student.uniqueId))),
+              getDocs(query(ibpsRecordsCol(), where('mobile', '==', student.mobile)))
+            ]);
+            if (!myAtt.empty) {
+              const cloudAtt = myAtt.docs.map(d => d.data());
+              DB.attendance = [...DB.attendance.filter(a => a.uniqueId !== student.uniqueId), ...cloudAtt];
+            }
+            if (!myIbps.empty) {
+              const cloudIbps = myIbps.docs.map(d => d.data());
+              DB.ibpsRecords = [...DB.ibpsRecords.filter(r => r.mobile !== student.mobile), ...cloudIbps];
+            }
+          } catch (_) {}
+        }
+        enterApp({ role: 'student', id: student.uniqueId, name: student.name, studentObj: student });
+        return;
+      }
+
+      showToast('Enter a valid 10-digit Mobile, Incharge ID, or Admin username.', 'error');
+    });
+
+    function enterApp(user) {
+      currentUser = user;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      const roleLabel = user.role === 'admin' ? 'Tier 1: Admin' : (user.role === 'incharge' ? 'Tier 2: Incharge' : 'Tier 3: Student');
+      document.getElementById('header-user-subtitle').textContent = `${user.name} (${user.id}) • ${roleLabel}`;
+      buildNavTabs();
+      switchTab(user.role === 'student' ? 'student-home' : 'dashboard');
+      lucide.createIcons();
+      showToast(`Welcome, ${user.name}!`, 'success');
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      currentUser = null;
+      document.getElementById('login-password').value = '';
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    });
+
+    function buildNavTabs() {
+      const nav = document.getElementById('nav-tabs');
+      let tabs = [];
+      if (currentUser.role === 'student') {
+        tabs = [{ id: 'student-home', label: 'My GPS Attendance & Profile' }];
+      } else if (currentUser.role === 'incharge') {
+        tabs = [
+          { id: 'dashboard', label: 'Daily Dashboard' },
+          { id: 'students', label: 'Student Profiles' },
+          { id: 'staff-sessions', label: 'Staff Sessions' }
+        ];
+      } else {
+        tabs = [
+          { id: 'dashboard', label: 'Daily Dashboard' },
+          { id: 'students', label: 'Students' },
+          { id: 'venues-batches', label: 'Venues & Batches' },
+          { id: 'transfers-tests', label: 'Transfers & Tests' },
+          { id: 'ibps', label: 'IBPS Exams' },
+          { id: 'staff-sessions', label: 'Staff Sessions' },
+          { id: 'reports', label: 'Excel Reports' },
+          { id: 'audit', label: 'Audit Log' },
+          { id: 'settings', label: 'Settings' }
+        ];
+      }
+      nav.innerHTML = tabs.map(t => `
+        <button type="button" data-tab="${t.id}" onclick="switchTab('${t.id}')" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition">${t.label}</button>
+      `).join('');
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById(`tab-${tabId}`);
+      if (panel) panel.classList.remove('hidden');
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tabId
+          ? 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-brandNavy text-white shadow-sm transition'
+          : 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:bg-slate-100 transition';
+      });
+      renderActiveTab();
+      lucide.createIcons();
+    }
+
+    function renderActiveTab() {
+      if (!currentUser) return;
+      if (activeTab === 'student-home') renderStudentHome();
+      if (activeTab === 'dashboard') renderDashboardTab();
+      if (activeTab === 'students') renderStudentsTab();
+      if (activeTab === 'venues-batches') renderVenuesBatchesTab();
+      if (activeTab === 'transfers-tests') renderTransfersTestsTab();
+      if (activeTab === 'ibps') renderIbpsTab();
+      if (activeTab === 'staff-sessions') renderStaffSessionsTab();
+      if (activeTab === 'reports') {
+        const mp = document.getElementById('rep-month-picker');
+        if (!mp.value) mp.value = getCurrentMonthISO();
+      }
+      if (activeTab === 'audit') renderAuditTab();
+      if (activeTab === 'settings') renderSettingsTab();
+    }
+
+    /* ============================================================
+       7. STUDENT PORTAL (GPS VERIFICATION & CHECK-IN)
+       ============================================================ */
+    function getBatchVenueForDate(batchId, date) {
+      const sched = DB.config.dailySchedule?.[date]?.[batchId];
+      const batch = DB.config.batches.find(b => b.id === batchId);
+      const venueId = sched?.venueId || batch?.defaultVenueId;
+      return DB.config.venues.find(v => v.id === venueId) || null;
+    }
+
+    function renderStudentHome() {
+      const stu = currentUser.studentObj;
+      const today = getTodayISO();
+      document.getElementById('stu-home-uid').textContent = stu.uniqueId;
+      document.getElementById('stu-home-name').textContent = stu.name;
+      document.getElementById('stu-home-meta').textContent = `${stu.currentBatchName} • ${stu.degree} • ${stu.district} (${stu.residence})`;
+      document.getElementById('stu-home-today-pill').textContent = today;
+      document.getElementById('stu-att-date-label').textContent = `Attendance Date: ${today} (Today Only)`;
+
+      const isLocked = Boolean(DB.config.lockedDates?.[today]);
+      const lockBadge = document.getElementById('stu-day-lock-badge');
+      lockBadge.textContent = isLocked ? 'Day Locked by Admin' : 'Open for Check-In';
+      lockBadge.className = isLocked
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-50 text-brandRed border border-red-200'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-brandGreen border border-emerald-200';
+
+      const sel = document.getElementById('stu-batch-select');
+      const activeBatches = DB.config.batches.filter(b => b.active !== false);
+      sel.innerHTML = activeBatches.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (${escapeHtml(b.category)})</option>`).join('');
+      if (activeBatches.some(b => b.id === stu.currentBatchId)) sel.value = stu.currentBatchId;
+      sel.onchange = updateStudentVenueBox;
+      updateStudentVenueBox();
+
+      document.getElementById('stu-gps-override-box').classList.toggle('hidden', !DB.config.allowGpsTestOverride);
+      document.getElementById('stu-mark-att-btn').disabled = isLocked;
+      document.getElementById('stu-mark-att-btn').classList.toggle('opacity-50', isLocked);
+
+      // Batch History
+      document.getElementById('stu-batch-history-list').innerHTML = (stu.batchHistory || []).map(h => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2">
+          <div>
+            <p class="font-extrabold text-brandNavy">${escapeHtml(h.batchName)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHtml(h.method)} ${h.note ? `• ${escapeHtml(h.note)}` : ''}</p>
+          </div>
+          <span class="text-[11px] font-bold text-slate-600">${escapeHtml(h.enrolledDate)}</span>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400">No batch history.</p>`;
+
+      // Respect Global Hide / Date Hide
+      const isHidden = Boolean(DB.config.globalHideAttendance || DB.config.hiddenDates?.[today]);
+      const attList = document.getElementById('stu-att-history-list');
+      const ibpsList = document.getElementById('stu-ibps-history-list');
+
+      if (isHidden) {
+        attList.innerHTML = `<p class="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl font-semibold">Attendance history is currently hidden by Administrator.</p>`;
+        ibpsList.innerHTML = `<p class="text-xs text-amber-700 bg-amber-50 p-3 rounded-xl font-semibold">Exam records are currently hidden by Administrator.</p>`;
+        return;
+      }
+
+      const myAtt = DB.attendance.filter(a => a.uniqueId === stu.uniqueId).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+      attList.innerHTML = myAtt.map(a => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-800">${escapeHtml(a.date)} • ${escapeHtml(a.batchName)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHtml(a.venueName)} (${a.distanceMeters}m away)</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'VERIFIED' ? 'bg-emerald-50 text-brandGreen' : a.status === 'FLAGGED' ? 'bg-red-50 text-brandRed' : 'bg-amber-50 text-amber-700'}">${a.status}</span>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400">No attendance marked yet.</p>`;
+
+      const myIbps = DB.ibpsRecords.filter(r => r.mobile === stu.mobile || r.uniqueId === stu.uniqueId);
+      ibpsList.innerHTML = myIbps.map(r => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-brandNavy">${escapeHtml(r.examName)}</span>
+            <span class="text-[11px] text-slate-500">${escapeHtml(r.examDate)}</span>
+          </div>
+          <p class="text-[11px] text-slate-600">Roll: ${escapeHtml(r.rollNo)} • ${escapeHtml(r.examCenter)}</p>
+          <div class="flex items-center gap-2 pt-1">
+            <span class="px-2 py-0.5 rounded bg-white border text-[10px] font-bold">Prelims: ${r.prelims}</span>
+            <span class="px-2 py-0.5 rounded bg-white border text-[10px] font-bold">Mains: ${r.mains}</span>
+            <span class="px-2 py-0.5 rounded bg-white border text-[10px] font-bold">Interview: ${r.interview}</span>
+          </div>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400">No real IBPS exam records found.</p>`;
+    }
+
+    function updateStudentVenueBox() {
+      const today = getTodayISO();
+      const batchId = document.getElementById('stu-batch-select').value;
+      const venue = getBatchVenueForDate(batchId, today);
+      const box = document.getElementById('stu-venue-info-box');
+      if (!venue) {
+        box.innerHTML = `<p class="text-brandRed font-bold">No GPS Venue allotted for this batch today. Contact Admin.</p>`;
+        return;
+      }
+      box.innerHTML = `
+        <p class="font-extrabold text-brandNavy">Allotted Venue: ${escapeHtml(venue.name)}</p>
+        <p class="text-slate-500">Coordinates: ${venue.lat.toFixed(5)}, ${venue.lng.toFixed(5)} • Allowed Radius: <strong>${venue.radius}m</strong></p>
+      `;
+    }
+
+    async function studentVerifyAndMarkAttendance() {
+      const stu = currentUser.studentObj;
+      const today = getTodayISO();
+      if (DB.config.lockedDates?.[today]) { showToast('Attendance is locked for today.', 'error'); return; }
+
+      const batchId = document.getElementById('stu-batch-select').value;
+      const batch = DB.config.batches.find(b => b.id === batchId);
+      const venue = getBatchVenueForDate(batchId, today);
+      if (!batch || !venue) { showToast('No venue allotted for this batch.', 'error'); return; }
+
+      // Prevent duplicate attendance for same student + batch + date
+      const docId = `${today}_${stu.uniqueId}_${batchId}`;
+      if (DB.attendance.some(a => a.id === docId)) {
+        showToast('Attendance already marked for this batch today!', 'warning');
+        return;
+      }
+
+      const statusBox = document.getElementById('stu-gps-status-box');
+      statusBox.classList.remove('hidden');
+      statusBox.className = 'p-3.5 rounded-2xl text-xs font-bold bg-sky-50 text-brandNavy border border-sky-200';
+      statusBox.textContent = 'Acquiring high-accuracy GPS coordinates...';
+
+      const useOverride = DB.config.allowGpsTestOverride && document.getElementById('stu-gps-override-chk').checked;
+
+      const finishCheckIn = async (distMeters) => {
+        if (distMeters > venue.radius) {
+          statusBox.className = 'p-3.5 rounded-2xl text-xs font-bold bg-red-50 text-brandRed border border-red-200';
+          statusBox.textContent = `GPS Verification Failed: You are ${distMeters}m away from ${venue.name} (Allowed: ${venue.radius}m).`;
+          showToast('Outside allotted venue GPS radius!', 'error');
+          return;
+        }
+        const record = {
+          id: docId, date: today, uniqueId: stu.uniqueId, studentName: stu.name, mobile: stu.mobile,
+          batchId: batch.id, batchName: batch.name, venueId: venue.id, venueName: venue.name,
+          distanceMeters: distMeters, markedAt: new Date().toISOString(), status: 'PENDING', verifiedBy: ''
+        };
+        DB.attendance.push(record);
+        await cloudWrite(() => attendanceDoc(docId), record);
+        await logAudit('STUDENT_ATTENDANCE_MARKED', `${stu.name} (${stu.uniqueId})`, `Batch: ${batch.name} | Venue: ${venue.name} | Distance: ${distMeters}m`);
+        statusBox.className = 'p-3.5 rounded-2xl text-xs font-bold bg-emerald-50 text-brandGreen border border-emerald-200';
+        statusBox.textContent = `Attendance Marked Successfully! Distance: ${distMeters}m inside ${venue.name}.`;
+        showToast('Attendance marked!', 'success');
+        renderStudentHome();
+      };
+
+      if (useOverride) {
+        await finishCheckIn(12);
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        statusBox.className = 'p-3.5 rounded-2xl text-xs font-bold bg-red-50 text-brandRed border border-red-200';
+        statusBox.textContent = 'Geolocation is not supported by this browser.';
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const dist = haversineMeters(pos.coords.latitude, pos.coords.longitude, venue.lat, venue.lng);
+          await finishCheckIn(dist);
+        },
+        (err) => {
+          statusBox.className = 'p-3.5 rounded-2xl text-xs font-bold bg-red-50 text-brandRed border border-red-200';
+          statusBox.textContent = `GPS Error: ${err.message}. Please enable Location Services in your phone.`;
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      );
+    }
+
+    /* ============================================================
+       8. DAILY BATCH DASHBOARD & VERIFICATION (ADMIN & INCHARGE)
+       ============================================================ */
+    document.getElementById('dash-date-picker').addEventListener('change', renderDashboardTab);
+    document.getElementById('dash-batch-filter').addEventListener('change', renderDashboardTab);
+    document.getElementById('dash-roster-search').addEventListener('input', renderDashboardTab);
+
+    function shiftDashboardDate(delta) {
+      const p = document.getElementById('dash-date-picker');
+      const d = p.value ? new Date(p.value + 'T00:00:00') : new Date();
+      d.setDate(d.getDate() + delta);
+      p.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      renderDashboardTab();
+    }
+
+    function renderDashboardTab() {
+      const dp = document.getElementById('dash-date-picker');
+      if (!dp.value) dp.value = getTodayISO();
+      const date = dp.value;
+
+      const bf = document.getElementById('dash-batch-filter');
+      const prevBf = bf.value || '__ALL__';
+      bf.innerHTML = `<option value="__ALL__">All Active Batches</option>` +
+        DB.config.batches.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+      bf.value = prevBf;
+
+      const isLocked = Boolean(DB.config.lockedDates?.[date]);
+      const isHidden = Boolean(DB.config.hiddenDates?.[date]);
+      document.getElementById('dash-status-pills').innerHTML = `
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${isLocked ? 'bg-red-50 text-brandRed border-red-200' : 'bg-emerald-50 text-brandGreen border-emerald-200'}">${isLocked ? 'Locked' : 'Open'}</span>
+        ${isHidden ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Hidden</span>` : ''}
+      `;
+
+      const adminActions = document.getElementById('dash-admin-day-actions');
+      if (currentUser.role === 'admin') {
+        adminActions.classList.remove('hidden');
+        const lb = document.getElementById('dash-lock-btn');
+        lb.textContent = isLocked ? 'Unlock Day' : 'Lock Day';
+        lb.className = `px-3.5 py-2.5 rounded-xl text-xs font-bold border ${isLocked ? 'bg-emerald-50 text-brandGreen border-emerald-200' : 'bg-red-50 text-brandRed border-red-200'}`;
+        const hb = document.getElementById('dash-hide-btn');
+        hb.textContent = isHidden ? 'Unhide Day' : 'Hide Day';
+        hb.className = `px-3.5 py-2.5 rounded-xl text-xs font-bold border ${isHidden ? 'bg-sky-50 text-brandBlue border-sky-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`;
+      } else {
+        adminActions.classList.add('hidden');
+      }
+
+      const batchesToShow = bf.value === '__ALL__' ? DB.config.batches : DB.config.batches.filter(b => b.id === bf.value);
+      const batchIds = new Set(batchesToShow.map(b => b.id));
+      const enrolledCount = DB.students.filter(s => batchIds.has(s.currentBatchId)).length;
+      const dayAtt = DB.attendance.filter(a => a.date === date && batchIds.has(a.batchId));
+      const verifiedCount = dayAtt.filter(a => a.status === 'VERIFIED').length;
+      const pct = enrolledCount ? Math.round((dayAtt.length / enrolledCount) * 100) : 0;
+      const daySessions = DB.staffSessions.filter(s => s.date === date && (!bf.value || bf.value === '__ALL__' || s.batchId === bf.value));
+
+      document.getElementById('dash-kpi-grid').innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Enrolled Strength</p><p class="text-2xl font-extrabold text-brandNavy mt-1">${enrolledCount}</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Present Today</p><p class="text-2xl font-extrabold text-brandGreen mt-1">${dayAtt.length}</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Attendance %</p><p class="text-2xl font-extrabold text-brandBlue mt-1">${pct}%</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Verified</p><p class="text-2xl font-extrabold text-emerald-700 mt-1">${verifiedCount}</p></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] font-bold text-slate-400 uppercase">Staff Sessions</p><p class="text-2xl font-extrabold text-brandRed mt-1">${daySessions.length}</p></div>
+      `;
+
+      // Batch Overview Cards
+      document.getElementById('dash-batch-cards').innerHTML = batchesToShow.map(b => {
+        const sched = DB.config.dailySchedule?.[date]?.[b.id] || {};
+        const venue = getBatchVenueForDate(b.id, date);
+        const incIds = sched.inchargeIds || [];
+        const incNames = incIds.map(id => {
+          const found = DB.incharges.find(i => i.id === id);
+          return found ? `${found.name} (${found.id})` : id;
+        });
+        const bEnrolled = DB.students.filter(s => s.currentBatchId === b.id).length;
+        const bPresent = DB.attendance.filter(a => a.date === date && a.batchId === b.id).length;
+        const bSessions = DB.staffSessions.filter(s => s.date === date && (s.batchId === b.id || s.batch === b.name));
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-brandNavy text-white text-[10px] font-extrabold">${escapeHtml(b.code)}</span>
+                  <h3 class="text-sm font-extrabold text-brandNavy">${escapeHtml(b.name)}</h3>
+                  <span class="text-[11px] text-slate-500">(${escapeHtml(b.category)})</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1">
+                  <strong>Venue:</strong> ${venue ? escapeHtml(venue.name) : 'Not Assigned'} •
+                  <strong>Duty Incharges:</strong> ${incNames.length ? escapeHtml(incNames.join(', ')) : 'Not Assigned'}
+                </p>
+              </div>
+              <div class="text-left sm:text-right">
+                <span class="text-sm font-extrabold text-brandGreen">${bPresent} / ${bEnrolled}</span>
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Present / Enrolled</p>
+              </div>
+            </div>
+            ${bSessions.length ? `
+              <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                <p class="text-[10px] font-bold text-slate-400 uppercase">Staff Sessions Conducted</p>
+                ${bSessions.map(ss => `
+                  <div class="text-xs bg-slate-50 px-3 py-2 rounded-xl flex items-center justify-between gap-2 flex-wrap">
+                    <span><strong class="text-brandNavy">${escapeHtml(ss.staffName)}</strong> • <span class="text-brandBlue font-semibold">${escapeHtml(ss.subject)}</span> (${escapeHtml(ss.description)})</span>
+                    <span class="font-bold text-brandGreen">${formatTimeLabel(ss.fromHour, ss.fromMin, ss.fromAmPm)} - ${formatTimeLabel(ss.toHour, ss.toMin, ss.toAmPm)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      // Attendance Roster Table
+      const q = (document.getElementById('dash-roster-search').value || '').trim().toLowerCase();
+      const filteredAtt = dayAtt.filter(a => !q || `${a.uniqueId} ${a.studentName} ${a.mobile} ${a.batchName}`.toLowerCase().includes(q));
+      document.getElementById('dash-roster-subtitle').textContent = `${filteredAtt.length} student check-in(s) on ${date}`;
+
+      const tbody = document.getElementById('dash-roster-tbody');
+      tbody.innerHTML = filteredAtt.length === 0
+        ? `<tr><td colspan="6" class="py-6 text-center text-slate-400">No student attendance records for this date/filter.</td></tr>`
+        : filteredAtt.map(a => {
+          const sched = DB.config.dailySchedule?.[date]?.[a.batchId];
+          const isAssignedIncharge = currentUser.role === 'incharge' && (sched?.inchargeIds || []).includes(currentUser.id);
+          const canVerify = currentUser.role === 'admin' || isAssignedIncharge;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-extrabold text-brandNavy">${escapeHtml(a.uniqueId)}</td>
+              <td class="py-2.5 px-3 font-bold">${escapeHtml(a.studentName)}<br /><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(a.mobile)}</span></td>
+              <td class="py-2.5 px-3">${escapeHtml(a.batchName)}</td>
+              <td class="py-2.5 px-3 text-[11px]">${new Date(a.markedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<br /><span class="text-slate-400">${a.distanceMeters}m • ${escapeHtml(a.venueName)}</span></td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'VERIFIED' ? 'bg-emerald-50 text-brandGreen' : a.status === 'FLAGGED' ? 'bg-red-50 text-brandRed' : 'bg-amber-50 text-amber-700'}">${a.status}</span>
+                ${a.verifiedBy ? `<div class="text-[10px] text-slate-400 mt-0.5">by ${escapeHtml(a.verifiedBy)}</div>` : ''}
+              </td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+                ${canVerify ? `
+                  <button type="button" onclick="verifyStudentAtt('${a.id}', 'VERIFIED')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-brandGreen text-[11px] font-bold">Verify</button>
+                  <button type="button" onclick="verifyStudentAtt('${a.id}', 'FLAGGED')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold">Flag</button>
+                ` : ''}
+                ${currentUser.role === 'admin' ? `<button type="button" onclick="deleteStudentAtt('${a.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed text-[11px] font-bold">Del</button>` : ''}
+              </td>
+            </tr>
+          `;
+        }).join('');
+    }
+
+    async function verifyStudentAtt(attId, status) {
+      const rec = DB.attendance.find(a => a.id === attId);
+      if (!rec) return;
+      rec.status = status;
+      rec.verifiedBy = `${currentUser.name} (${currentUser.id})`;
+      await cloudWrite(() => attendanceDoc(rec.id), rec);
+      await logAudit('ATTENDANCE_VERIFIED', `${rec.studentName} (${rec.uniqueId})`, `Marked ${status} for ${rec.date} (${rec.batchName})`);
+      renderDashboardTab();
+      showToast(`Attendance marked ${status}.`, 'success');
+    }
+
+    function deleteStudentAtt(attId) {
+      const rec = DB.attendance.find(a => a.id === attId);
+      if (!rec) return;
+      showConfirm('Delete Attendance?', `Delete attendance for ${rec.studentName} on ${rec.date}?`, async () => {
+        DB.attendance = DB.attendance.filter(a => a.id !== attId);
+        await cloudDelete(() => attendanceDoc(attId));
+        await logAudit('ATTENDANCE_DELETED', `${rec.studentName} (${rec.uniqueId})`, `Deleted attendance on ${rec.date}`, JSON.stringify(rec));
+        renderDashboardTab();
+        showToast('Attendance deleted.', 'info');
+      });
+    }
+
+    async function toggleLockDayFromDash() {
+      const date = document.getElementById('dash-date-picker').value;
+      DB.config.lockedDates[date] = !DB.config.lockedDates[date];
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit(DB.config.lockedDates[date] ? 'DATE_LOCKED' : 'DATE_UNLOCKED', date, `Day attendance lock toggled.`);
+      renderDashboardTab();
+    }
+
+    async function toggleHideDayFromDash() {
+      const date = document.getElementById('dash-date-picker').value;
+      DB.config.hiddenDates[date] = !DB.config.hiddenDates[date];
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit('VISIBILITY_CHANGED', date, `Day visibility toggled.`);
+      renderDashboardTab();
+    }
+
+    function copyDashboardWhatsApp() {
+      const date = document.getElementById('dash-date-picker').value;
+      const bf = document.getElementById('dash-batch-filter').value;
+      const batches = bf === '__ALL__' ? DB.config.batches : DB.config.batches.filter(b => b.id === bf);
+      const lines = [`*SURESH' BANKING — DAILY BATCH REPORT (${date})*`, ''];
+      batches.forEach(b => {
+        const enrolled = DB.students.filter(s => s.currentBatchId === b.id).length;
+        const present = DB.attendance.filter(a => a.date === date && a.batchId === b.id).length;
+        const sched = DB.config.dailySchedule?.[date]?.[b.id] || {};
+        const incs = (sched.inchargeIds || []).join(', ') || 'Not Assigned';
+        lines.push(`*${b.name}* (${b.category})`);
+        lines.push(`Strength: ${present}/${enrolled} | Incharge: ${incs}`);
+        const sess = DB.staffSessions.filter(s => s.date === date && (s.batchId === b.id || s.batch === b.name));
+        sess.forEach((s, i) => lines.push(`  ${i + 1}. ${s.staffName} - ${s.subject} (${formatTimeLabel(s.fromHour, s.fromMin, s.fromAmPm)} to ${formatTimeLabel(s.toHour, s.toMin, s.toAmPm)})`));
+        lines.push('');
+      });
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('WhatsApp summary copied!', 'success');
+    }
+
+    /* ============================================================
+       9. STUDENT DATABASE (NEW/OLD, STRICT VALIDATION, BULK EXCEL)
+       ============================================================ */
+    function initStaticDropdowns() {
+      document.getElementById('stu-degree').innerHTML = UG_DEGREES.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      const years = Array.from({ length: 14 }, (_, i) => 2015 + i).reverse();
+      document.getElementById('stu-grad-year').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      document.getElementById('stu-district').innerHTML = TN_DISTRICTS.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      document.getElementById('stu-filter-district').innerHTML = `<option value="">All Districts</option>` + TN_DISTRICTS.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+
+      // Staff session time dropdowns
+      const hh = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${String(i + 1).padStart(2, '0')}</option>`).join('');
+      const mm = Array.from({ length: 12 }, (_, i) => `<option value="${i * 5}">${String(i * 5).padStart(2, '0')}</option>`).join('');
+      ['ss-fh', 'ss-th'].forEach(id => document.getElementById(id).innerHTML = hh);
+      ['ss-fm', 'ss-tm'].forEach(id => document.getElementById(id).innerHTML = mm);
+      document.getElementById('ss-fh').value = '6'; document.getElementById('ss-th').value = '9';
+    }
+
+    document.getElementById('stu-type').addEventListener('change', (e) => {
+      const isOld = e.target.value === 'OLD';
+      document.getElementById('old-stu-cb-wrap').classList.toggle('hidden', !isOld);
+      document.getElementById('old-stu-cb-date-wrap').classList.toggle('hidden', !isOld);
+      document.getElementById('stu-batch-label').textContent = isOld ? 'Current Batch Name *' : 'Class Batch Name *';
+    });
+
+    document.getElementById('stu-same-wa').addEventListener('change', (e) => {
+      if (e.target.checked) document.getElementById('stu-whatsapp').value = document.getElementById('stu-mobile').value;
+    });
+
+    function generateUniqueId(batchCode) {
+      const year = new Date().getFullYear() + 1; // e.g., 2027
+      const cleanCode = String(batchCode || 'CB1').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const serial = String(DB.students.length + 1).padStart(5, '0');
+      let uid = `${year}${cleanCode}${serial}`;
+      let bump = DB.students.length + 2;
+      while (DB.students.some(s => s.uniqueId === uid)) {
+        uid = `${year}${cleanCode}${String(bump++).padStart(5, '0')}`;
+      }
+      return uid;
+    }
+
+    document.getElementById('student-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (currentUser.role === 'incharge' && !editingStudentUid) {
+        showToast('Tier 2 Incharges can only edit existing student profiles, not create new ones.', 'error');
+        return;
+      }
+
+      const nameVal = validateNameWithTrailingInitial(document.getElementById('stu-name').value);
+      if (!nameVal.ok) { showToast(`Student Name: ${nameVal.error}`, 'error'); return; }
+      const fatherVal = validateNameWithTrailingInitial(document.getElementById('stu-father').value);
+      if (!fatherVal.ok) { showToast(`Father's Name: ${fatherVal.error}`, 'error'); return; }
+
+      const mobile = document.getElementById('stu-mobile').value.trim().replace(/\D/g, '');
+      const wa = document.getElementById('stu-whatsapp').value.trim().replace(/\D/g, '');
+      if (mobile.length !== 10 || wa.length !== 10) { showToast('Mobile & WhatsApp must be 10 digits.', 'error'); return; }
+
+      const dup = DB.students.find(s => s.mobile === mobile && s.uniqueId !== editingStudentUid);
+      if (dup) { showToast(`Mobile ${mobile} is already registered to ${dup.uniqueId}.`, 'error'); return; }
+
+      const batchId = document.getElementById('stu-current-batch').value;
+      const batchObj = DB.config.batches.find(b => b.id === batchId);
+      const dob = document.getElementById('stu-dob').value;
+      const sType = document.getElementById('stu-type').value;
+      const enrolledDate = document.getElementById('stu-enrolled-date').value;
+      const oldCb = document.getElementById('stu-old-cb-name').value.trim();
+      const oldCbDate = document.getElementById('stu-old-cb-date').value;
+
+      const existing = editingStudentUid ? DB.students.find(s => s.uniqueId === editingStudentUid) : null;
+      const uid = existing ? existing.uniqueId : generateUniqueId(batchObj?.code || 'CB1');
+
+      const stuObj = {
+        uniqueId: uid,
+        studentType: sType,
+        currentBatchId: batchId,
+        currentBatchName: batchObj ? batchObj.name : '',
+        enrolledDate,
+        oldClassBatch: sType === 'OLD' ? oldCb : '',
+        oldClassBatchDate: sType === 'OLD' ? oldCbDate : '',
+        name: nameVal.value,
+        gender: document.getElementById('stu-gender').value,
+        fatherName: fatherVal.value,
+        mobile,
+        whatsapp: wa,
+        dob,
+        password: existing ? existing.password : dobToPassword(dob),
+        degree: document.getElementById('stu-degree').value,
+        gradYear: document.getElementById('stu-grad-year').value,
+        district: document.getElementById('stu-district').value,
+        residence: document.getElementById('stu-residence').value,
+        batchHistory: existing ? existing.batchHistory : [
+          ...(sType === 'OLD' && oldCb ? [{ batchId: 'old_cb', batchName: oldCb, enrolledDate: oldCbDate || enrolledDate, method: 'OLD_RECORD', note: 'Original Class Batch' }] : []),
+          { batchId, batchName: batchObj?.name || '', enrolledDate, method: sType === 'NEW' ? 'ADMISSION' : 'OLD_ENROLLMENT', note: 'Initial Entry' }
+        ]
+      };
+
+      const idx = DB.students.findIndex(s => s.uniqueId === uid);
+      if (idx >= 0) DB.students[idx] = stuObj;
+      else DB.students.push(stuObj);
+
+      await cloudWrite(() => studentDoc(uid), stuObj);
+      await logAudit(existing ? 'STUDENT_PROFILE_EDITED' : 'STUDENT_ADMITTED', `${stuObj.name} (${uid})`, `Batch: ${stuObj.currentBatchName} | Mobile: ${mobile}`);
+      resetStudentForm();
+      renderStudentsTab();
+      showToast(existing ? `Updated ${uid}` : `Registered ${uid} (Pass: ${stuObj.password})`, 'success');
+    });
+
+    function editStudentProfile(uid) {
+      const s = DB.students.find(x => x.uniqueId === uid);
+      if (!s) return;
+      editingStudentUid = s.uniqueId;
+      document.getElementById('student-form-card').classList.remove('hidden');
+      document.getElementById('student-form-title').textContent = `Edit Student Profile (${s.uniqueId})`;
+      document.getElementById('student-submit-btn').textContent = 'Update Profile';
+      document.getElementById('student-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('stu-type').value = s.studentType || 'NEW';
+      document.getElementById('stu-type').dispatchEvent(new Event('change'));
+      document.getElementById('stu-current-batch').value = s.currentBatchId;
+      document.getElementById('stu-enrolled-date').value = s.enrolledDate;
+      document.getElementById('stu-dob').value = s.dob;
+      document.getElementById('stu-old-cb-name').value = s.oldClassBatch || '';
+      document.getElementById('stu-old-cb-date').value = s.oldClassBatchDate || '';
+      document.getElementById('stu-name').value = s.name;
+      document.getElementById('stu-gender').value = s.gender;
+      document.getElementById('stu-father').value = s.fatherName;
+      document.getElementById('stu-mobile').value = s.mobile;
+      document.getElementById('stu-whatsapp').value = s.whatsapp;
+      document.getElementById('stu-degree').value = s.degree;
+      document.getElementById('stu-grad-year').value = s.gradYear;
+      document.getElementById('stu-district').value = s.district;
+      document.getElementById('stu-residence').value = s.residence;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetStudentForm() {
+      editingStudentUid = null;
+      document.getElementById('student-form').reset();
+      document.getElementById('student-form-title').textContent = 'Register New / Old Student';
+      document.getElementById('student-submit-btn').textContent = 'Save Student Profile';
+      document.getElementById('student-cancel-edit-btn').classList.add('hidden');
+      document.getElementById('stu-enrolled-date').value = getTodayISO();
+      if (currentUser?.role === 'incharge') document.getElementById('student-form-card').classList.add('hidden');
+    }
+
+    function deleteStudentProfile(uid) {
+      const s = DB.students.find(x => x.uniqueId === uid);
+      if (!s) return;
+      showConfirm('Delete Student?', `Permanently delete ${s.name} (${uid})?`, async () => {
+        DB.students = DB.students.filter(x => x.uniqueId !== uid);
+        await cloudDelete(() => studentDoc(uid));
+        await logAudit('STUDENT_DELETED', `${s.name} (${uid})`, 'Deleted student profile', JSON.stringify(s));
+        renderStudentsTab();
+        showToast(`Deleted ${uid}.`, 'info');
+      });
+    }
+
+    function downloadStudentTemplate() {
+      const sample = [{
+        'Student Type (NEW/OLD)': 'NEW',
+        'Batch Code': 'CB1',
+        'Enrolled Date (YYYY-MM-DD)': getTodayISO(),
+        'Name (NAME INITIAL)': 'ARAVIND S',
+        'Gender': 'MALE',
+        'Father Name (NAME INITIAL)': 'SUBRAMANIAN K',
+        'Mobile': '9876500001',
+        'WhatsApp': '9876500001',
+        'DOB (YYYY-MM-DD)': '2002-05-14',
+        'UG Degree': 'B.E. CSE',
+        'Completion Year': '2024',
+        'Native District': 'Thoothukudi',
+        'Residence (DAY SCHOLAR/HOSTELLER)': 'DAY SCHOLAR',
+        'Old Class Batch (if OLD)': '',
+        'Old Class Batch Date (if OLD)': ''
+      }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sample), 'Students_Template');
+      XLSX.writeFile(wb, 'Suresh_Student_Import_Template.xlsx');
+    }
+
+    document.getElementById('student-excel-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const wb = XLSX.read(ev.target.result, { type: 'binary' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+          let added = 0, skipped = 0;
+          for (const r of rows) {
+            const nameChk = validateNameWithTrailingInitial(r['Name (NAME INITIAL)'] || r['Name']);
+            const fatherChk = validateNameWithTrailingInitial(r['Father Name (NAME INITIAL)'] || r['Father Name']);
+            const mobile = String(r['Mobile'] || '').replace(/\D/g, '');
+            if (!nameChk.ok || !fatherChk.ok || mobile.length !== 10 || DB.students.some(s => s.mobile === mobile)) {
+              skipped++; continue;
+            }
+            const code = String(r['Batch Code'] || 'CB1').toUpperCase();
+            const batch = DB.config.batches.find(b => b.code.toUpperCase() === code) || DB.config.batches[0];
+            const dob = String(r['DOB (YYYY-MM-DD)'] || '2002-01-01').slice(0, 10);
+            const uid = generateUniqueId(batch?.code || 'CB1');
+            const stu = {
+              uniqueId: uid,
+              studentType: String(r['Student Type (NEW/OLD)'] || 'NEW').toUpperCase(),
+              currentBatchId: batch?.id || 'bat_cb1',
+              currentBatchName: batch?.name || 'Class Batch',
+              enrolledDate: String(r['Enrolled Date (YYYY-MM-DD)'] || getTodayISO()).slice(0, 10),
+              oldClassBatch: String(r['Old Class Batch (if OLD)'] || ''),
+              oldClassBatchDate: String(r['Old Class Batch Date (if OLD)'] || ''),
+              name: nameChk.value,
+              gender: String(r['Gender'] || 'MALE').toUpperCase(),
+              fatherName: fatherChk.value,
+              mobile,
+              whatsapp: String(r['WhatsApp'] || mobile).replace(/\D/g, ''),
+              dob,
+              password: dobToPassword(dob),
+              degree: String(r['UG Degree'] || 'Other Eligible Degree'),
+              gradYear: String(r['Completion Year'] || '2024'),
+              district: String(r['Native District'] || 'Thoothukudi'),
+              residence: String(r['Residence (DAY SCHOLAR/HOSTELLER)'] || 'DAY SCHOLAR').toUpperCase(),
+              batchHistory: [{ batchId: batch?.id || 'bat_cb1', batchName: batch?.name || 'Class Batch', enrolledDate: getTodayISO(), method: 'BULK_IMPORT', note: 'Excel Upload' }]
+            };
+            DB.students.push(stu);
+            await cloudWrite(() => studentDoc(uid), stu);
+            added++;
+          }
+          await logAudit('BULK_STUDENT_IMPORT', 'Students', `Imported ${added} students (${skipped} skipped due to validation/duplicate).`);
+          renderStudentsTab();
+          showToast(`Imported ${added} students (${skipped} skipped).`, added ? 'success' : 'warning');
+        } catch (err) {
+          showToast('Error reading Excel file.', 'error');
+        }
+      };
+      reader.readAsBinaryString(file);
+      e.target.value = '';
+    });
+
+    ['stu-search-input', 'stu-filter-batch', 'stu-filter-district', 'stu-filter-residence'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderStudentsTab);
+      document.getElementById(id).addEventListener('change', renderStudentsTab);
+    });
+
+    function renderStudentsTab() {
+      const isAdmin = currentUser.role === 'admin';
+      document.getElementById('student-bulk-bar').classList.toggle('hidden', !isAdmin);
+      if (!isAdmin && !editingStudentUid) document.getElementById('student-form-card').classList.add('hidden');
+      else document.getElementById('student-form-card').classList.remove('hidden');
+
+      const curBatchSel = document.getElementById('stu-current-batch');
+      const prevCur = curBatchSel.value;
+      curBatchSel.innerHTML = DB.config.batches.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (${b.code})</option>`).join('');
+      if (prevCur) curBatchSel.value = prevCur;
+
+      const fb = document.getElementById('stu-filter-batch');
+      const prevFb = fb.value;
+      fb.innerHTML = `<option value="">All Batches</option>` + DB.config.batches.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+      fb.value = prevFb;
+
+      const q = (document.getElementById('stu-search-input').value || '').trim().toLowerCase();
+      const bFilt = fb.value;
+      const dFilt = document.getElementById('stu-filter-district').value;
+      const rFilt = document.getElementById('stu-filter-residence').value;
+
+      const list = DB.students.filter(s =>
+        (!q || `${s.uniqueId} ${s.name} ${s.mobile} ${s.fatherName}`.toLowerCase().includes(q)) &&
+        (!bFilt || s.currentBatchId === bFilt) &&
+        (!dFilt || s.district === dFilt) &&
+        (!rFilt || s.residence === rFilt)
+      );
+
+      document.getElementById('stu-count-badge').textContent = list.length;
+      document.getElementById('student-table-body').innerHTML = list.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-extrabold text-brandNavy">${escapeHtml(s.uniqueId)}<br /><span class="text-[10px] font-semibold text-slate-400">${s.studentType}</span></td>
+          <td class="py-2.5 px-3 font-bold">${escapeHtml(s.name)}<br /><span class="text-[10px] text-slate-500 font-normal">S/O, D/O ${escapeHtml(s.fatherName)} • ${s.gender}</span></td>
+          <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-sky-50 text-brandNavy font-bold text-[10px]">${escapeHtml(s.currentBatchName)}</span></td>
+          <td class="py-2.5 px-3 font-semibold">${escapeHtml(s.mobile)}<br /><span class="text-[10px] text-slate-400">DOB: ${escapeHtml(s.dob)}</span></td>
+          <td class="py-2.5 px-3 text-[11px]">${escapeHtml(s.degree)} (${s.gradYear})<br /><span class="text-slate-500">${escapeHtml(s.district)} • ${s.residence}</span></td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="editStudentProfile('${s.uniqueId}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-brandNavy text-[11px] font-bold">Edit</button>
+            ${isAdmin ? `<button type="button" onclick="deleteStudentProfile('${s.uniqueId}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed text-[11px] font-bold">Del</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No students match filters.</td></tr>`;
+    }
+
+    /* ============================================================
+       10. VENUES (GPS), BATCHES & DAILY ALLOCATION (ADMIN)
+       ============================================================ */
+    function captureVenueGPS() {
+      if (!navigator.geolocation) { showToast('Geolocation not supported.', 'error'); return; }
+      showToast('Capturing GPS coordinates...', 'info');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('venue-lat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('venue-lng').value = pos.coords.longitude.toFixed(6);
+          showToast('GPS coordinates captured!', 'success');
+        },
+        (err) => showToast(`GPS Error: ${err.message}`, 'error'),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    document.getElementById('venue-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = {
+        id: `ven_${Date.now()}`,
+        name: document.getElementById('venue-name').value.trim(),
+        lat: Number(document.getElementById('venue-lat').value),
+        lng: Number(document.getElementById('venue-lng').value),
+        radius: Number(document.getElementById('venue-radius').value) || 100
+      };
+      DB.config.venues.push(v);
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit('VENUE_CREATED', v.name, `GPS: ${v.lat}, ${v.lng} | Radius: ${v.radius}m`);
+      e.target.reset();
+      document.getElementById('venue-radius').value = '100';
+      renderVenuesBatchesTab();
+      showToast(`Venue "${v.name}" saved!`, 'success');
+    });
+
+    document.getElementById('batch-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const b = {
+        id: `bat_${Date.now()}`,
+        name: document.getElementById('batch-name').value.trim(),
+        code: document.getElementById('batch-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''),
+        category: document.getElementById('batch-category').value,
+        defaultVenueId: document.getElementById('batch-default-venue').value,
+        startDate: document.getElementById('batch-start-date').value,
+        endDate: '',
+        active: true
+      };
+      DB.config.batches.push(b);
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit('BATCH_CREATED', b.name, `Code: ${b.code} | Category: ${b.category}`);
+      e.target.reset();
+      renderVenuesBatchesTab();
+      showToast(`Batch "${b.name}" created!`, 'success');
+    });
+
+    async function markBatchCompleted(batchId) {
+      const b = DB.config.batches.find(x => x.id === batchId);
+      if (!b) return;
+      b.endDate = getTodayISO();
+      b.active = false;
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit('BATCH_COMPLETED', b.name, `Marked completed on ${b.endDate}`);
+      renderVenuesBatchesTab();
+      showToast(`Batch "${b.name}" marked completed.`, 'info');
+    }
+
+    document.getElementById('alloc-date-picker').addEventListener('change', renderVenuesBatchesTab);
+
+    function renderVenuesBatchesTab() {
+      const ap = document.getElementById('alloc-date-picker');
+      if (!ap.value) ap.value = getTodayISO();
+      const date = ap.value;
+
+      document.getElementById('batch-default-venue').innerHTML = DB.config.venues.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join('');
+      document.getElementById('venues-list').innerHTML = DB.config.venues.map(v => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
+          <div><strong class="text-brandNavy">${escapeHtml(v.name)}</strong><br /><span class="text-slate-500">${v.lat}, ${v.lng} • Radius ${v.radius}m</span></div>
+        </div>
+      `).join('');
+
+      document.getElementById('batches-list').innerHTML = DB.config.batches.map(b => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between gap-2">
+          <div>
+            <span class="px-1.5 py-0.5 rounded bg-brandNavy text-white text-[10px] font-bold">${escapeHtml(b.code)}</span>
+            <strong class="ml-1 text-slate-800">${escapeHtml(b.name)}</strong>
+            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(b.category)} • Start: ${b.startDate} ${b.endDate ? `• Ended: ${b.endDate}` : ''}</div>
+          </div>
+          ${b.active !== false ? `<button type="button" onclick="markBatchCompleted('${b.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold text-[10px]">End Batch</button>` : `<span class="text-[10px] font-bold text-slate-400">Completed</span>`}
+        </div>
+      `).join('');
+
+      // Daily Allocation Matrix
+      const daySched = DB.config.dailySchedule[date] || {};
+      document.getElementById('daily-allocation-matrix').innerHTML = DB.config.batches.filter(b => b.active !== false).map(b => {
+        const cur = daySched[b.id] || { venueId: b.defaultVenueId, inchargeIds: [] };
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+            <div>
+              <p class="text-xs font-extrabold text-brandNavy">${escapeHtml(b.name)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(b.category)}</p>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Allotted Venue</label>
+              <select id="alloc-ven-${b.id}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
+                ${DB.config.venues.map(v => `<option value="${v.id}" ${v.id === cur.venueId ? 'selected' : ''}>${escapeHtml(v.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Duty Incharges (Multi-Select)</label>
+              <div class="flex flex-wrap gap-2">
+                ${DB.incharges.map(inc => `
+                  <label class="inline-flex items-center gap-1 text-xs bg-white px-2 py-1 rounded-lg border border-slate-200 cursor-pointer">
+                    <input type="checkbox" class="alloc-inc-${b.id} accent-brandNavy" value="${inc.id}" ${(cur.inchargeIds || []).includes(inc.id) ? 'checked' : ''} />
+                    <span>${escapeHtml(inc.name)} (${inc.id})</span>
+                  </label>
+                `).join('')}
+              </div>
+              <button type="button" onclick="saveDailyAllocation('${date}', '${b.id}')" class="mt-2 px-3 py-1 rounded-lg bg-brandNavy text-white text-[11px] font-bold">Save Allocation</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveDailyAllocation(date, batchId) {
+      if (!DB.config.dailySchedule[date]) DB.config.dailySchedule[date] = {};
+      const venueId = document.getElementById(`alloc-ven-${batchId}`).value;
+      const inchargeIds = Array.from(document.querySelectorAll(`.alloc-inc-${batchId}:checked`)).map(el => el.value);
+      DB.config.dailySchedule[date][batchId] = { venueId, inchargeIds };
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit('DAILY_ALLOCATION_SAVED', `${date} • ${batchId}`, `Venue: ${venueId} | Incharges: ${inchargeIds.join(', ') || 'None'}`);
+      showToast('Daily allocation saved!', 'success');
+    }
+
+    /* ============================================================
+       11. BATCH TRANSFERS & ELIGIBILITY TESTS (ADMIN)
+       ============================================================ */
+    document.getElementById('tr-method').addEventListener('change', (e) => {
+      document.getElementById('tr-exam-name-wrap').classList.toggle('hidden', e.target.value !== 'UPON CLEARING MAINS EXAM');
+    });
+    document.getElementById('tr-source-batch').addEventListener('change', renderTransferStudentList);
+    document.getElementById('tr-select-all').addEventListener('change', (e) => {
+      document.querySelectorAll('.tr-stu-chk').forEach(c => c.checked = e.target.checked);
+    });
+
+    function renderTransfersTestsTab() {
+      const opts = DB.config.batches.map(b => `<option value="${b.id}">${escapeHtml(b.name)} (${b.category})</option>`).join('');
+      const src = document.getElementById('tr-source-batch');
+      const tgt = document.getElementById('tr-target-batch');
+      const etTgt = document.getElementById('et-target-batch');
+      const ps = src.value, pt = tgt.value;
+      src.innerHTML = opts; tgt.innerHTML = opts; etTgt.innerHTML = opts;
+      if (ps) src.value = ps;
+      if (pt) tgt.value = pt;
+      else if (DB.config.batches.length > 1) tgt.value = DB.config.batches[1].id;
+      renderTransferStudentList();
+      renderEligibilityTests();
+    }
+
+    function renderTransferStudentList() {
+      const srcId = document.getElementById('tr-source-batch').value;
+      const list = DB.students.filter(s => s.currentBatchId === srcId);
+      document.getElementById('tr-student-list').innerHTML = list.map(s => `
+        <label class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2 text-xs cursor-pointer">
+          <input type="checkbox" class="tr-stu-chk accent-brandNavy" value="${s.uniqueId}" />
+          <span><strong class="text-brandNavy">${s.uniqueId}</strong> • ${escapeHtml(s.name)}</span>
+        </label>
+      `).join('') || `<p class="text-xs text-slate-400 col-span-full">No students in selected source batch.</p>`;
+    }
+
+    async function executeBatchTransfer() {
+      const targetId = document.getElementById('tr-target-batch').value;
+      const targetBatch = DB.config.batches.find(b => b.id === targetId);
+      const method = document.getElementById('tr-method').value;
+      const examName = document.getElementById('tr-exam-name').value.trim();
+      if (method === 'UPON CLEARING MAINS EXAM' && !examName) { showToast('Enter Mains Exam Name.', 'warning'); return; }
+
+      const uids = Array.from(document.querySelectorAll('.tr-stu-chk:checked')).map(c => c.value);
+      if (!uids.length) { showToast('Select at least one student to transfer.', 'warning'); return; }
+
+      for (const uid of uids) {
+        const s = DB.students.find(x => x.uniqueId === uid);
+        if (!s) continue;
+        s.currentBatchId = targetBatch.id;
+        s.currentBatchName = targetBatch.name;
+        s.batchHistory = s.batchHistory || [];
+        s.batchHistory.push({ batchId: targetBatch.id, batchName: targetBatch.name, enrolledDate: getTodayISO(), method, note: examName || 'Batch Transfer' });
+        await cloudWrite(() => studentDoc(uid), s);
+      }
+      await logAudit('BATCH_TRANSFER', targetBatch.name, `Transferred ${uids.length} student(s) via ${method} ${examName ? `(${examName})` : ''}`);
+      renderTransferStudentList();
+      showToast(`Transferred ${uids.length} student(s) to ${targetBatch.name}!`, 'success');
+    }
+
+    document.getElementById('elig-test-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tbId = document.getElementById('et-target-batch').value;
+      const tb = DB.config.batches.find(b => b.id === tbId);
+      const test = {
+        id: `et_${Date.now()}`,
+        name: document.getElementById('et-name').value.trim(),
+        targetBatchId: tbId,
+        targetBatchName: tb?.name || '',
+        date: document.getElementById('et-date').value,
+        candidates: []
+      };
+      DB.eligibilityTests.push(test);
+      await cloudWrite(() => eligTestDoc(test.id), test);
+      await logAudit('ELIGIBILITY_TEST_CREATED', test.name, `Target: ${test.targetBatchName} | Date: ${test.date}`);
+      e.target.reset();
+      renderEligibilityTests();
+      showToast(`Created test "${test.name}"!`, 'success');
+    });
+
+    function renderEligibilityTests() {
+      document.getElementById('elig-tests-container').innerHTML = DB.eligibilityTests.map(t => `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-brandNavy">${escapeHtml(t.name)}</h3>
+              <p class="text-xs text-slate-500">Target: <strong>${escapeHtml(t.targetBatchName)}</strong> • Date: ${t.date}</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input id="et-add-uid-${t.id}" type="text" placeholder="Unique ID..." class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs w-32 bg-white" />
+              <button type="button" onclick="enrollCandidateInTest('${t.id}')" class="px-3 py-1.5 rounded-lg bg-brandNavy text-white text-xs font-bold">+ Enroll</button>
+              <button type="button" onclick="promotePassedCandidates('${t.id}')" class="px-3 py-1.5 rounded-lg bg-brandGreen text-white text-xs font-bold">Promote Passed</button>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            ${(t.candidates || []).map((c, idx) => `
+              <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 flex-wrap text-xs">
+                <span><strong>${c.uniqueId}</strong> • ${escapeHtml(c.name)} ${c.promoted ? '<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-brandGreen text-[10px] font-bold ml-1">Promoted</span>' : ''}</span>
+                <div class="flex items-center gap-2">
+                  <input type="number" value="${c.marks}" onchange="updateTestCandidate('${t.id}', ${idx}, 'marks', this.value)" class="w-16 px-2 py-1 rounded border text-xs" placeholder="Marks" />
+                  <select onchange="updateTestCandidate('${t.id}', ${idx}, 'status', this.value)" class="px-2 py-1 rounded border text-xs bg-white">
+                    <option value="PENDING" ${c.status === 'PENDING' ? 'selected' : ''}>Pending</option>
+                    <option value="PASSED" ${c.status === 'PASSED' ? 'selected' : ''}>Passed</option>
+                    <option value="FAILED" ${c.status === 'FAILED' ? 'selected' : ''}>Failed</option>
+                  </select>
+                </div>
+              </div>
+            `).join('') || `<p class="text-xs text-slate-400">No candidates enrolled yet.</p>`}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function enrollCandidateInTest(testId) {
+      const uid = document.getElementById(`et-add-uid-${testId}`).value.trim().toUpperCase();
+      const stu = DB.students.find(s => s.uniqueId === uid);
+      if (!stu) { showToast('Student Unique ID not found.', 'error'); return; }
+      const t = DB.eligibilityTests.find(x => x.id === testId);
+      if (t.candidates.some(c => c.uniqueId === uid)) { showToast('Already enrolled.', 'warning'); return; }
+      t.candidates.push({ uniqueId: stu.uniqueId, name: stu.name, attended: true, marks: 0, status: 'PENDING', promoted: false });
+      await cloudWrite(() => eligTestDoc(t.id), t);
+      renderEligibilityTests();
+      showToast(`Enrolled ${stu.name}.`, 'success');
+    }
+
+    async function updateTestCandidate(testId, idx, field, val) {
+      const t = DB.eligibilityTests.find(x => x.id === testId);
+      if (!t || !t.candidates[idx]) return;
+      t.candidates[idx][field] = field === 'marks' ? Number(val) : val;
+      await cloudWrite(() => eligTestDoc(t.id), t);
+    }
+
+    async function promotePassedCandidates(testId) {
+      const t = DB.eligibilityTests.find(x => x.id === testId);
+      const passed = (t.candidates || []).filter(c => c.status === 'PASSED' && !c.promoted);
+      if (!passed.length) { showToast('No unpromoted passed candidates.', 'warning'); return; }
+      for (const c of passed) {
+        const s = DB.students.find(x => x.uniqueId === c.uniqueId);
+        if (s) {
+          s.currentBatchId = t.targetBatchId;
+          s.currentBatchName = t.targetBatchName;
+          s.batchHistory.push({ batchId: t.targetBatchId, batchName: t.targetBatchName, enrolledDate: getTodayISO(), method: 'ELIGIBILITY TEST', note: t.name });
+          await cloudWrite(() => studentDoc(s.uniqueId), s);
+        }
+        c.promoted = true;
+      }
+      await cloudWrite(() => eligTestDoc(t.id), t);
+      await logAudit('ELIGIBILITY_PROMOTION', t.name, `Promoted ${passed.length} student(s) to ${t.targetBatchName}`);
+      renderEligibilityTests();
+      showToast(`Promoted ${passed.length} passed student(s)!`, 'success');
+    }
+
+    /* ============================================================
+       12. REAL IBPS / BANKING EXAMS TRACKER (ADMIN)
+       ============================================================ */
+    function crossVerifyStudent(mobile, dob) {
+      const cleanMob = String(mobile || '').replace(/\D/g, '');
+      const stu = DB.students.find(s => s.mobile === cleanMob);
+      if (!stu) return { status: 'UNREGISTERED', uniqueId: '', studentName: 'Unregistered' };
+      if (stu.dob !== dob) return { status: 'DOB MISMATCH', uniqueId: stu.uniqueId, studentName: stu.name };
+      return { status: 'VERIFIED', uniqueId: stu.uniqueId, studentName: stu.name };
+    }
+
+    document.getElementById('ibps-event-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ev = { id: `ibps_${Date.now()}`, name: document.getElementById('ibps-event-name').value.trim(), year: document.getElementById('ibps-event-year').value };
+      DB.ibpsExams.push(ev);
+      await cloudWrite(() => ibpsExamDoc(ev.id), ev);
+      await logAudit('IBPS_EXAM_CREATED', ev.name, `Year: ${ev.year}`);
+      e.target.reset();
+      renderIbpsTab();
+      showToast(`Added ${ev.name}!`, 'success');
+    });
+
+    document.getElementById('ibps-record-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const examId = document.getElementById('ir-exam').value;
+      const exam = DB.ibpsExams.find(x => x.id === examId);
+      const mobile = document.getElementById('ir-mobile').value.trim().replace(/\D/g, '');
+      const dob = document.getElementById('ir-dob').value;
+      const v = crossVerifyStudent(mobile, dob);
+      const rec = {
+        id: `ir_${Date.now()}`, examId, examName: exam?.name || '',
+        uniqueId: v.uniqueId, studentName: v.studentName, mobile, dob,
+        rollNo: document.getElementById('ir-roll').value.trim(),
+        regNo: document.getElementById('ir-reg').value.trim(),
+        examDate: document.getElementById('ir-date').value,
+        examSlot: document.getElementById('ir-slot').value.trim(),
+        examCenter: document.getElementById('ir-center').value.trim(),
+        verification: v.status,
+        prelims: 'Pending', mains: 'Pending', interview: 'Pending'
+      };
+      DB.ibpsRecords.push(rec);
+      await cloudWrite(() => ibpsRecordDoc(rec.id), rec);
+      await logAudit('IBPS_HALL_TICKET_ADDED', `${rec.examName} • ${rec.mobile}`, `Verification: ${v.status} | Roll: ${rec.rollNo}`);
+      e.target.reset();
+      renderIbpsTab();
+      showToast(`Hall ticket saved (${v.status})!`, v.status === 'VERIFIED' ? 'success' : 'warning');
+    });
+
+    function downloadIbpsTemplate() {
+      const sample = [{
+        'Recruitment Name': 'IBPS PO 2026', 'Roll Number': '2451009999', 'Register Number': '214099999',
+        'Date of Birth (YYYY-MM-DD)': '2002-08-15', 'Exam Date (YYYY-MM-DD)': '2026-10-18',
+        'Exam Slot': 'Shift 1 - 09:00 AM', 'Exam Center': 'ION Digital Zone, Tirunelveli', 'Mobile Number': '9876543210'
+      }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sample), 'Hall_Tickets');
+      XLSX.writeFile(wb, 'Suresh_IBPS_HallTicket_Template.xlsx');
+    }
+
+    document.getElementById('ibps-excel-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const wb = XLSX.read(ev.target.result, { type: 'binary' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        let count = 0;
+        for (const r of rows) {
+          const examName = String(r['Recruitment Name'] || 'IBPS Exam').trim();
+          let exam = DB.ibpsExams.find(x => x.name.toLowerCase() === examName.toLowerCase());
+          if (!exam) { exam = { id: `ibps_${Date.now()}_${count}`, name: examName, year: String(new Date().getFullYear()) }; DB.ibpsExams.push(exam); await cloudWrite(() => ibpsExamDoc(exam.id), exam); }
+          const mobile = String(r['Mobile Number'] || '').replace(/\D/g, '');
+          const dob = String(r['Date of Birth (YYYY-MM-DD)'] || '').slice(0, 10);
+          const v = crossVerifyStudent(mobile, dob);
+          const rec = {
+            id: `ir_${Date.now()}_${count}`, examId: exam.id, examName: exam.name,
+            uniqueId: v.uniqueId, studentName: v.studentName, mobile, dob,
+            rollNo: String(r['Roll Number'] || ''), regNo: String(r['Register Number'] || ''),
+            examDate: String(r['Exam Date (YYYY-MM-DD)'] || ''), examSlot: String(r['Exam Slot'] || ''),
+            examCenter: String(r['Exam Center'] || ''), verification: v.status,
+            prelims: 'Pending', mains: 'Pending', interview: 'Pending'
+          };
+          DB.ibpsRecords.push(rec);
+          await cloudWrite(() => ibpsRecordDoc(rec.id), rec);
+          count++;
+        }
+        await logAudit('IBPS_BULK_UPLOAD', 'IBPS Exams', `Uploaded & cross-verified ${count} hall ticket(s).`);
+        renderIbpsTab();
+        showToast(`Uploaded ${count} hall tickets!`, 'success');
+      };
+      reader.readAsBinaryString(file);
+      e.target.value = '';
+    });
+
+    async function updateIbpsStage(recId, stage, val) {
+      const r = DB.ibpsRecords.find(x => x.id === recId);
+      if (!r) return;
+      r[stage] = val;
+      await cloudWrite(() => ibpsRecordDoc(r.id), r);
+      await logAudit('IBPS_RESULT_UPDATED', `${r.examName} • ${r.studentName}`, `${stage.toUpperCase()} set to ${val}`);
+      showToast(`${stage} updated to ${val}.`, 'success');
+    }
+
+    document.getElementById('ibps-filter-exam').addEventListener('change', renderIbpsTab);
+
+    function renderIbpsTab() {
+      document.getElementById('ibps-events-pills').innerHTML = DB.ibpsExams.map(e => `<span class="px-3 py-1 rounded-full bg-sky-50 text-brandNavy border border-sky-200 text-xs font-bold">${escapeHtml(e.name)} (${e.year})</span>`).join('');
+      const opts = DB.ibpsExams.map(e => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+      document.getElementById('ir-exam').innerHTML = opts;
+      const fe = document.getElementById('ibps-filter-exam');
+      const prev = fe.value;
+      fe.innerHTML = `<option value="">All Exams</option>` + opts;
+      fe.value = prev;
+
+      const list = DB.ibpsRecords.filter(r => !fe.value || r.examId === fe.value);
+      const stages = ['Pending', 'Cleared', 'Not Cleared', 'N/A'];
+      document.getElementById('ibps-records-tbody').innerHTML = list.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-bold text-brandNavy">${escapeHtml(r.examName)}<br /><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(r.examDate)} • ${escapeHtml(r.examSlot)}</span></td>
+          <td class="py-2.5 px-3">
+            <span class="font-bold">${escapeHtml(r.studentName)}</span> <span class="text-[10px] text-slate-500">${escapeHtml(r.uniqueId)}</span><br />
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${r.verification === 'VERIFIED' ? 'bg-emerald-50 text-brandGreen' : 'bg-red-50 text-brandRed'}">${r.verification}</span>
+          </td>
+          <td class="py-2.5 px-3 text-[11px]">Roll: ${escapeHtml(r.rollNo)}<br />Reg: ${escapeHtml(r.regNo)} • ${escapeHtml(r.examCenter)}</td>
+          ${['prelims', 'mains', 'interview'].map(st => `
+            <td class="py-2.5 px-3">
+              <select onchange="updateIbpsStage('${r.id}', '${st}', this.value)" class="px-2 py-1 rounded-lg border text-[11px] font-bold bg-white">
+                ${stages.map(o => `<option value="${o}" ${r[st] === o ? 'selected' : ''}>${o}</option>`).join('')}
+              </select>
+            </td>
+          `).join('')}
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No IBPS exam records yet.</td></tr>`;
+    }
+
+    /* ============================================================
+       13. INTEGRATED STAFF SESSIONS (ADMIN & TIER 2 INCHARGE)
+       ============================================================ */
+    document.getElementById('ss-date').addEventListener('change', renderStaffSessionsTab);
+
+    document.getElementById('staff-session-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const date = document.getElementById('ss-date').value || getTodayISO();
+      const batchId = document.getElementById('ss-batch').value;
+      const batchObj = DB.config.batches.find(b => b.id === batchId);
+      const fh = Number(document.getElementById('ss-fh').value), fm = Number(document.getElementById('ss-fm').value), fa = document.getElementById('ss-fa').value;
+      const th = Number(document.getElementById('ss-th').value), tm = Number(document.getElementById('ss-tm').value), ta = document.getElementById('ss-ta').value;
+      const mins = to24Mins(th, tm, ta) - to24Mins(fh, fm, fa);
+      if (mins <= 0) { showToast('End time must be after start time.', 'error'); return; }
+
+      const sess = {
+        id: `ss_${Date.now()}`, date, batchId, batch: batchObj?.name || '',
+        staffName: document.getElementById('ss-staff-name').value.trim(),
+        subject: document.getElementById('ss-subject').value.trim(),
+        fromHour: fh, fromMin: fm, fromAmPm: fa, toHour: th, toMin: tm, toAmPm: ta,
+        durationMinutes: mins,
+        description: document.getElementById('ss-desc').value.trim(),
+        studentsPresent: Number(document.getElementById('ss-students').value) || 0,
+        markedByDisplay: `${currentUser.name} (${currentUser.id})`,
+        createdAt: new Date().toISOString()
+      };
+      DB.staffSessions.push(sess);
+      await cloudWrite(() => staffAttDoc(sess.id), sess);
+      await logAudit('STAFF_SESSION_LOGGED', `${sess.staffName} • ${sess.batch}`, `${sess.subject} (${formatDuration(mins)})`);
+      document.getElementById('ss-staff-name').value = '';
+      document.getElementById('ss-subject').value = '';
+      document.getElementById('ss-desc').value = '';
+      renderStaffSessionsTab();
+      showToast('Staff session logged!', 'success');
+    });
+
+    function renderStaffSessionsTab() {
+      const dp = document.getElementById('ss-date');
+      if (!dp.value) dp.value = getTodayISO();
+      const date = dp.value;
+      document.getElementById('ss-batch').innerHTML = DB.config.batches.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+
+      const list = DB.staffSessions.filter(s => s.date === date);
+      document.getElementById('staff-sessions-list').innerHTML = list.map(s => `
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="px-2 py-0.5 rounded bg-brandNavy text-white text-[10px] font-bold">${escapeHtml(s.batch)}</span>
+            <strong class="ml-1.5 text-slate-800">${escapeHtml(s.staffName)}</strong> • <span class="text-brandBlue font-bold">${escapeHtml(s.subject)}</span>
+            <p class="text-slate-500 mt-0.5">${escapeHtml(s.description)} • Marked by: ${escapeHtml(s.markedByDisplay || '-')}</p>
+          </div>
+          <div class="text-right font-bold text-brandGreen">
+            ${formatTimeLabel(s.fromHour, s.fromMin, s.fromAmPm)} - ${formatTimeLabel(s.toHour, s.toMin, s.toAmPm)} (${formatDuration(s.durationMinutes)})
+          </div>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400">No staff sessions logged for ${date}.</p>`;
+    }
+
+    /* ============================================================
+       14. COMPREHENSIVE EXCEL (.XLSX) REPORTS (7 MODULES)
+       ============================================================ */
+    function exportStudentMasterExcel() {
+      const rows = DB.students.map(s => ({
+        'Unique ID': s.uniqueId, 'Type': s.studentType, 'Current Batch': s.currentBatchName, 'Enrolled Date': s.enrolledDate,
+        'Name': s.name, 'Gender': s.gender, 'Father Name': s.fatherName, 'Mobile': s.mobile, 'WhatsApp': s.whatsapp,
+        'DOB': s.dob, 'UG Degree': s.degree, 'Year': s.gradYear, 'District': s.district, 'Residence': s.residence,
+        'Old Class Batch': s.oldClassBatch || ''
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Student Master');
+      XLSX.writeFile(wb, `Suresh_Student_Master_${getTodayISO()}.xlsx`);
+      showToast('Exported Student Master Excel!', 'success');
+    }
+
+    function exportStudentAttendanceExcel() {
+      const month = document.getElementById('rep-month-picker').value || getCurrentMonthISO();
+      const recs = DB.attendance.filter(a => a.date.startsWith(month));
+      const logRows = recs.map(a => ({
+        'Date': a.date, 'Unique ID': a.uniqueId, 'Student Name': a.studentName, 'Mobile': a.mobile,
+        'Batch': a.batchName, 'Venue': a.venueName, 'GPS Distance (m)': a.distanceMeters, 'Status': a.status, 'Verified By': a.verifiedBy || '-'
+      }));
+      const bMap = new Map();
+      recs.forEach(a => bMap.set(a.batchName, (bMap.get(a.batchName) || 0) + 1));
+      const batchRows = Array.from(bMap.entries()).map(([k, v]) => ({ 'Batch': k, 'Total Check-Ins': v }));
+      const sMap = new Map();
+      recs.forEach(a => {
+        if (!sMap.has(a.uniqueId)) sMap.set(a.uniqueId, { uid: a.uniqueId, name: a.studentName, days: 0 });
+        sMap.get(a.uniqueId).days++;
+      });
+      const stuRows = Array.from(sMap.values()).map(s => ({ 'Unique ID': s.uid, 'Student Name': s.name, 'Days Present': s.days }));
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows.length ? logRows : [{ Info: 'No records' }]), 'Attendance Log');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(batchRows.length ? batchRows : [{ Info: 'No records' }]), 'Batch Summary');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stuRows.length ? stuRows : [{ Info: 'No records' }]), 'Student Summary');
+      XLSX.writeFile(wb, `Suresh_Student_Attendance_${month}.xlsx`);
+      showToast('Exported 3-Sheet Attendance Excel!', 'success');
+    }
+
+    function exportBatchTransferExcel() {
+      const rows = [];
+      DB.students.forEach(s => (s.batchHistory || []).forEach(h => rows.push({
+        'Unique ID': s.uniqueId, 'Student Name': s.name, 'Batch': h.batchName, 'Enrolled Date': h.enrolledDate, 'Method': h.method, 'Note': h.note
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Batch Transfers');
+      XLSX.writeFile(wb, `Suresh_Batch_Transfers_${getTodayISO()}.xlsx`);
+      showToast('Exported Batch Transfer Excel!', 'success');
+    }
+
+    function exportEligibilityExcel() {
+      const rows = [];
+      DB.eligibilityTests.forEach(t => (t.candidates || []).forEach(c => rows.push({
+        'Test Name': t.name, 'Date': t.date, 'Target Batch': t.targetBatchName, 'Unique ID': c.uniqueId, 'Name': c.name, 'Marks': c.marks, 'Status': c.status, 'Promoted': c.promoted ? 'YES' : 'NO'
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No test records' }]), 'Eligibility Tests');
+      XLSX.writeFile(wb, `Suresh_Eligibility_Tests_${getTodayISO()}.xlsx`);
+      showToast('Exported Eligibility Tests Excel!', 'success');
+    }
+
+    function exportIbpsExcel() {
+      const rows = DB.ibpsRecords.map(r => ({
+        'Exam': r.examName, 'Unique ID': r.uniqueId, 'Student Name': r.studentName, 'Mobile': r.mobile, 'DOB': r.dob,
+        'Verification': r.verification, 'Roll No': r.rollNo, 'Reg No': r.regNo, 'Exam Date': r.examDate,
+        'Slot': r.examSlot, 'Center': r.examCenter, 'Prelims': r.prelims, 'Mains': r.mains, 'Interview': r.interview
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No records' }]), 'IBPS Exams');
+      XLSX.writeFile(wb, `Suresh_IBPS_Exams_${getTodayISO()}.xlsx`);
+      showToast('Exported IBPS Exams Excel!', 'success');
+    }
+
+    function exportStaffSessionsExcel() {
+      const month = document.getElementById('rep-month-picker').value || getCurrentMonthISO();
+      const rows = DB.staffSessions.filter(s => s.date.startsWith(month)).map(s => ({
+        'Date': s.date, 'Batch': s.batch, 'Staff Name': s.staffName, 'Subject': s.subject,
+        'From': formatTimeLabel(s.fromHour, s.fromMin, s.fromAmPm), 'To': formatTimeLabel(s.toHour, s.toMin, s.toAmPm),
+        'Duration': formatDuration(s.durationMinutes), 'Students': s.studentsPresent, 'Description': s.description, 'Marked By': s.markedByDisplay || '-'
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'No sessions' }]), 'Staff Sessions');
+      XLSX.writeFile(wb, `Suresh_Staff_Sessions_${month}.xlsx`);
+      showToast('Exported Staff Sessions Excel!', 'success');
+    }
+
+    function exportAuditLogExcel() {
+      const rows = DB.auditLogs.map(l => ({
+        'Timestamp': new Date(l.timestamp).toLocaleString(), 'Action': l.action, 'Actor': l.actor, 'Target': l.target, 'Details': l.details, 'Snapshot': l.snapshot || ''
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Audit Log');
+      XLSX.writeFile(wb, `Suresh_Audit_Log_${getTodayISO()}.xlsx`);
+      showToast('Exported Audit Log Excel!', 'success');
+    }
+
+    /* ============================================================
+       15. AUDIT LOG & ADMIN SETTINGS
+       ============================================================ */
+    document.getElementById('audit-search').addEventListener('input', renderAuditTab);
+
+    function renderAuditTab() {
+      const q = (document.getElementById('audit-search').value || '').trim().toLowerCase();
+      const list = DB.auditLogs.filter(l => !q || `${l.action} ${l.actor} ${l.target} ${l.details}`.toLowerCase().includes(q));
+      document.getElementById('audit-log-list').innerHTML = list.map(l => `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 text-xs space-y-1">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-brandNavy font-extrabold text-[10px]">${escapeHtml(l.action)}</span>
+            <span class="text-[11px] text-slate-400">${new Date(l.timestamp).toLocaleString()}</span>
+          </div>
+          <p class="font-bold text-slate-800">${escapeHtml(l.target)} <span class="font-normal text-slate-500">by ${escapeHtml(l.actor)}</span></p>
+          <p class="text-slate-600">${escapeHtml(l.details)}</p>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('incharge-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('inc-id').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const inc = { id, name: document.getElementById('inc-name').value.trim(), password: document.getElementById('inc-pass').value.trim(), designation: 'Incharge' };
+      const idx = DB.incharges.findIndex(i => i.id === id);
+      if (idx >= 0) DB.incharges[idx] = inc; else DB.incharges.push(inc);
+      await cloudWrite(() => inchargeDoc(id), inc);
+      await logAudit('INCHARGE_SAVED', `${inc.name} (${id})`, 'Tier 2 Incharge account created/updated');
+      e.target.reset();
+      renderSettingsTab();
+      showToast(`Incharge ${id} saved!`, 'success');
+    });
+
+    async function deleteIncharge(id) {
+      showConfirm('Delete Incharge?', `Remove Tier 2 Incharge ${id}?`, async () => {
+        DB.incharges = DB.incharges.filter(i => i.id !== id);
+        await cloudDelete(() => inchargeDoc(id));
+        await logAudit('INCHARGE_DELETED', id, 'Deleted Tier 2 Incharge account');
+        renderSettingsTab();
+      });
+    }
+
+    async function toggleGlobalHide() {
+      DB.config.globalHideAttendance = !DB.config.globalHideAttendance;
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit('GLOBAL_VISIBILITY', 'Portal', `Global Hide set to ${DB.config.globalHideAttendance}`);
+      renderSettingsTab();
+    }
+
+    async function toggleGpsTestOverride() {
+      DB.config.allowGpsTestOverride = !DB.config.allowGpsTestOverride;
+      await cloudWrite(publicDailyDoc, DB.config);
+      renderSettingsTab();
+      showToast(`GPS Test Override ${DB.config.allowGpsTestOverride ? 'Enabled' : 'Disabled'}.`, 'info');
+    }
+
+    document.getElementById('admin-pass-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      DB.config.adminPassword = document.getElementById('set-new-admin-pass').value.trim();
+      await cloudWrite(publicDailyDoc, DB.config);
+      await logAudit('ADMIN_PASSWORD_CHANGED', 'Admin', 'Admin password updated');
+      e.target.reset();
+      showToast('Admin password updated!', 'success');
+    });
+
+    document.getElementById('stu-pass-reset-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mob = document.getElementById('set-reset-stu-mobile').value.trim();
+      const np = document.getElementById('set-reset-stu-pass').value.trim();
+      const s = DB.students.find(x => x.mobile === mob);
+      if (!s) { showToast('Student mobile not found.', 'error'); return; }
+      s.password = np;
+      await cloudWrite(() => studentDoc(s.uniqueId), s);
+      await logAudit('STUDENT_PASSWORD_RESET', `${s.name} (${s.uniqueId})`, 'Password reset by Admin');
+      e.target.reset();
+      showToast(`Password reset for ${s.name}!`, 'success');
+    });
+
+    document.getElementById('logo-file-input').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f || f.size > 400 * 1024) { showToast('Select an image under 400KB.', 'warning'); return; }
+      const r = new FileReader();
+      r.onload = async () => {
+        DB.config.customLogo = r.result;
+        renderLogos();
+        await cloudWrite(publicDailyDoc, DB.config);
+        showToast('Custom App Logo updated!', 'success');
+      };
+      r.readAsDataURL(f);
+    });
+
+    async function resetAppLogo() {
+      DB.config.customLogo = null;
+      renderLogos();
+      await cloudWrite(publicDailyDoc, DB.config);
+      showToast('Default logo restored.', 'info');
+    }
+
+    function exportFullJSON() {
+      const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `suresh_portal_backup_${getTodayISO()}.json`; a.click();
+      URL.revokeObjectURL(url);
+      showToast('Full JSON backup exported!', 'success');
+    }
+
+    document.getElementById('import-json-file').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const parsed = JSON.parse(r.result);
+          if (!parsed.config || !Array.isArray(parsed.students)) { showToast('Invalid backup JSON.', 'error'); return; }
+          showConfirm('Import Full Backup?', 'Replace current local portal data with this JSON backup?', async () => {
+            DB = parsed;
+            saveLocal();
+            renderLogos();
+            renderActiveTab();
+            showToast('JSON backup imported!', 'success');
+          });
+        } catch (_) { showToast('Could not parse JSON.', 'error'); }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    });
+
+    function renderSettingsTab() {
+      document.getElementById('incharges-list').innerHTML = DB.incharges.map(i => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+          <span><strong class="text-brandNavy">${i.id}</strong> • ${escapeHtml(i.name)} <span class="text-slate-400">(Pass: ${escapeHtml(i.password)})</span></span>
+          <button type="button" onclick="deleteIncharge('${i.id}')" class="text-brandRed font-bold hover:underline">Delete</button>
+        </div>
+      `).join('');
+
+      const gh = document.getElementById('set-global-hide-btn');
+      gh.textContent = DB.config.globalHideAttendance ? 'HIDDEN' : 'VISIBLE';
+      gh.className = `px-3 py-1.5 rounded-lg text-xs font-bold border ${DB.config.globalHideAttendance ? 'bg-red-50 text-brandRed border-red-200' : 'bg-emerald-50 text-brandGreen border-emerald-200'}`;
+
+      const go = document.getElementById('set-gps-override-btn');
+      go.textContent = DB.config.allowGpsTestOverride ? 'ENABLED' : 'DISABLED';
+      go.className = `px-3 py-1.5 rounded-lg text-xs font-bold border ${DB.config.allowGpsTestOverride ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-slate-100 text-slate-600 border-slate-300'}`;
+    }
+
+    /* ============================================================
+       16. EXPOSE WINDOW HANDLERS & BOOTSTRAP
+       ============================================================ */
+    Object.assign(window, {
+      setLoginRoleHint, quickFillLogin, retryFirebaseConnection, switchTab,
+      studentVerifyAndMarkAttendance, shiftDashboardDate, verifyStudentAtt, deleteStudentAtt,
+      toggleLockDayFromDash, toggleHideDayFromDash, copyDashboardWhatsApp,
+      editStudentProfile, resetStudentForm, deleteStudentProfile, downloadStudentTemplate,
+      captureVenueGPS, markBatchCompleted, saveDailyAllocation,
+      executeBatchTransfer, enrollCandidateInTest, updateTestCandidate, promotePassedCandidates,
+      downloadIbpsTemplate, updateIbpsStage,
+      exportStudentMasterExcel, exportStudentAttendanceExcel, exportBatchTransferExcel,
+      exportEligibilityExcel, exportIbpsExcel, exportStaffSessionsExcel, exportAuditLogExcel,
+      deleteIncharge, toggleGlobalHide, toggleGpsTestOverride, resetAppLogo, exportFullJSON
+    });
+
+    initStaticDropdowns();
+    renderLogos();
+    lucide.createIcons();
+    initFirebase();
+  </script>
+</body>
+</html>
