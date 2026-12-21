@@ -1,0 +1,2309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SURESH' BANKING — STUDENT & STAFF PORTAL</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --navy: #0f2942;
+    --navy-dark: #091b2d;
+    --slate: #1e3a5f;
+    --accent: #0284c7;
+    --accent-light: #e0f2fe;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --err: #b91c1c;
+    --err-bg: #fee2e2;
+    --info: #1d4ed8;
+    --info-bg: #dbeafe;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.45; }
+  .hidden { display: none !important; }
+
+  button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; padding: 9px 14px; transition: .15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--slate); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover:not(:disabled) { background: #0369a1; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-ok:hover:not(:disabled) { background: #166534; }
+  .btn-warn { background: #d97706; color: #fff; }
+  .btn-err { background: var(--err); color: #fff; }
+  .btn-err:hover:not(:disabled) { background: #991b1b; }
+  .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+  .btn-outline:hover:not(:disabled) { background: #f8fafc; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+
+  input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13.5px; background: #fff; color: var(--text); outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(2,132,199,.15); }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--slate); margin-bottom: 4px; }
+  .field { margin-bottom: 11px; }
+  .char-count { font-size: 11px; color: var(--muted); float: right; font-weight: 500; }
+
+  .cloud-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12); color: #fff; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot-ok { background: #22c55e; }
+  .dot-warn { background: #f59e0b; animation: pulse 1.2s infinite; }
+  .dot-err { background: #ef4444; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* Login View */
+  #loginView { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(155deg, var(--navy-dark), var(--navy) 55%, #0c4a6e); }
+  .login-card { width: 100%; max-width: 410px; background: #fff; border-radius: 16px; padding: 26px 22px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .brand-center { text-align: center; margin-bottom: 18px; }
+  .brand-logo { width: 74px; height: 74px; border-radius: 50%; object-fit: cover; border: 3px solid var(--navy); background: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: var(--navy); font-size: 24px; margin-bottom: 8px; }
+  .brand-title { font-size: 17px; font-weight: 800; color: var(--navy); }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+  .tab-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+  .tab-switch button { background: transparent; color: var(--muted); padding: 8px; border-radius: 8px; }
+  .tab-switch button.active { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .login-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid #f1f5f9; text-align: center; }
+  .discreet-link { background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px 8px; text-decoration: underline; }
+  .discreet-link:hover { color: var(--navy); }
+
+  /* App Shell */
+  .topbar { background: var(--navy); color: #fff; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 40; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  .top-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .top-logo { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.5); background: #fff; color: var(--navy); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0; }
+  .top-title { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-role { font-size: 11px; color: #bae6fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  .nav-bar { background: #fff; border-bottom: 1px solid var(--border); display: flex; overflow-x: auto; gap: 4px; padding: 8px 12px; position: sticky; top: 58px; z-index: 35; scrollbar-width: none; }
+  .nav-bar::-webkit-scrollbar { display: none; }
+  .nav-btn { background: transparent; color: var(--muted); padding: 7px 12px; border-radius: 8px; white-space: nowrap; font-size: 13px; }
+  .nav-btn.active { background: var(--navy); color: #fff; }
+  .nav-btn:hover:not(.active) { background: var(--bg); color: var(--navy); }
+
+  .main { max-width: 1240px; margin: 0 auto; padding: 16px 14px 60px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+  .card-title { font-size: 15px; font-weight: 800; color: var(--navy); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
+  .kpi-val { font-size: 22px; font-weight: 800; color: var(--navy); }
+  .kpi-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-err { background: var(--err-bg); color: var(--err); }
+  .b-info { background: var(--info-bg); color: var(--info); }
+  .b-slate { background: #e2e8f0; color: #334155; }
+
+  .tbl-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #fff; }
+  th { background: #f8fafc; color: var(--slate); text-align: left; padding: 9px 10px; font-weight: 700; border-bottom: 1px solid #cbd5e1; white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+  tr:hover td { background: #f8fafc; }
+
+  .diff-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 12px; }
+  .diff-box.warn { background: #fffbeb; border-color: #fde68a; }
+  .sched-card { border: 1px solid #cbd5e1; border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px; background: #fff; margin-bottom: 10px; }
+  .sched-card.done { border-left-color: var(--ok); }
+  .sched-card.mod { border-left-color: #d97706; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .chip-check { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; cursor: pointer; background: #fff; user-select: none; }
+  .chip-check input { width: auto; margin: 0; }
+  .time-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal { background: #fff; border-radius: 14px; max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy-dark); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: 92vw; text-align: center; }
+
+  .perm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .perm-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; font-size: 12.5px; }
+  .perm-item input { width: 18px; height: 18px; }
+
+  .report-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .report-opt { border: 2px solid #e2e8f0; border-radius: 10px; padding: 12px; cursor: pointer; background: #fff; transition: .15s; }
+  .report-opt:hover { border-color: #93c5fd; }
+  .report-opt.active { border-color: var(--navy); background: #f0f9ff; }
+  .report-opt h4 { font-size: 13.5px; color: var(--navy); margin-bottom: 3px; }
+  .report-opt p { font-size: 11.5px; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .topbar { padding: 8px 10px; }
+    .main { padding: 12px 10px 60px; }
+    .card { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOCKED-DOWN STUDENT-FIRST LOGIN VIEW -->
+<div id="loginView">
+  <div style="margin-bottom:14px;">
+    <button class="cloud-pill" onclick="openDiagnostics()">
+      <span id="loginDot" class="dot dot-warn"></span>
+      <span id="loginCloudText">Connecting...</span>
+    </button>
+  </div>
+  <div class="login-card">
+    <div class="brand-center">
+      <div id="loginLogoWrap" class="brand-logo">SB</div>
+      <div id="loginInstName" class="brand-title">SURESH' BANKING PORTAL</div>
+      <div id="loginInstSub" class="brand-sub">Student GPS Attendance Portal</div>
+    </div>
+
+    <!-- Default: Student Login ONLY (Zero Admin/Staff hints) -->
+    <div id="studentLoginPanel">
+      <form onsubmit="handleStudentLogin(event)">
+        <div class="field">
+          <label>Registered Mobile Number (10 Digits)</label>
+          <input id="stuMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="Enter 10-digit mobile number" required />
+        </div>
+        <div class="field">
+          <label>Date of Birth (DDMMYYYY)</label>
+          <input id="stuDob" type="password" inputmode="numeric" maxlength="8" placeholder="DDMMYYYY" required />
+        </div>
+        <div id="stuLoginErr" class="badge b-err hidden" style="width:100%;justify-content:center;padding:8px;margin-bottom:10px;"></div>
+        <button id="stuLoginBtn" type="submit" class="btn-primary" style="width:100%;padding:11px;">Student Sign In</button>
+      </form>
+      <div id="studentDemoBox" class="hidden" style="margin-top:10px;text-align:center;">
+        <button type="button" class="btn-outline btn-sm" onclick="fillStudentDemo()" style="width:100%;">Quick-Fill Demo Student</button>
+      </div>
+      <div class="login-footer">
+        <button type="button" class="discreet-link" onclick="toggleStaffPortalLogin(true)">Staff / Admin Login</button>
+      </div>
+    </div>
+
+    <!-- Discreet Staff / Admin Panel (Hidden until footer link clicked) -->
+    <div id="staffAdminPanel" class="hidden">
+      <div class="tab-switch">
+        <button id="tabStaffBtn" class="active" onclick="switchStaffAdminTab('staff')">Staff / Incharge</button>
+        <button id="tabAdminBtn" onclick="switchStaffAdminTab('admin')">Admin</button>
+      </div>
+
+      <form id="staffLoginForm" onsubmit="handleStaffLogin(event)">
+        <div class="field">
+          <label>User ID</label>
+          <input id="staffLoginId" type="text" autocomplete="username" placeholder="Enter User ID" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="staffLoginPass" type="password" autocomplete="current-password" placeholder="Enter Password" required />
+        </div>
+        <div id="staffLoginErr" class="badge b-err hidden" style="width:100%;justify-content:center;padding:8px;margin-bottom:10px;"></div>
+        <button type="submit" class="btn-primary" style="width:100%;padding:11px;">Sign In</button>
+      </form>
+
+      <form id="adminLoginForm" class="hidden" onsubmit="handleAdminLogin(event)">
+        <div class="field">
+          <label>Email Address</label>
+          <input id="adminEmail" type="email" autocomplete="username" placeholder="Enter Email Address" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="adminPass" type="password" autocomplete="current-password" placeholder="Enter Password" required />
+        </div>
+        <div id="adminLoginErr" class="badge b-err hidden" style="width:100%;justify-content:center;padding:8px;margin-bottom:10px;"></div>
+        <button id="adminLoginBtn" type="submit" class="btn-primary" style="width:100%;padding:11px;">Sign In</button>
+      </form>
+
+      <div class="login-footer">
+        <button type="button" class="discreet-link" onclick="toggleStaffPortalLogin(false)">← Back to Student Login</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP SHELL -->
+<div id="appShell" class="hidden">
+  <header class="topbar">
+    <div class="top-brand">
+      <div id="topLogoWrap" class="top-logo">SB</div>
+      <div style="min-width:0;">
+        <div id="topInstName" class="top-title">SURESH' BANKING PORTAL</div>
+        <div id="topUserInfo" class="top-role">...</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="cloud-pill" onclick="openDiagnostics()">
+        <span id="hdrDot" class="dot dot-warn"></span>
+        <span id="hdrCloudText">Syncing</span>
+      </button>
+      <button class="btn-outline btn-sm" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25);" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <nav id="navBar" class="nav-bar"></nav>
+
+  <main class="main">
+    <section id="sec-student_home" class="sec hidden"></section>
+    <section id="sec-dashboard" class="sec hidden"></section>
+    <section id="sec-schedule" class="sec hidden"></section>
+    <section id="sec-verify" class="sec hidden"></section>
+    <section id="sec-sessions" class="sec hidden"></section>
+    <section id="sec-students" class="sec hidden"></section>
+    <section id="sec-batches" class="sec hidden"></section>
+    <section id="sec-ibps" class="sec hidden"></section>
+    <section id="sec-reports" class="sec hidden"></section>
+    <section id="sec-audit" class="sec hidden"></section>
+    <section id="sec-settings" class="sec hidden"></section>
+  </main>
+</div>
+
+<div id="modalBg" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+  <div id="modalBody" class="modal"></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { initializeFirestore, collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA_z_l76Yfxy2UkntxF9csD3uYdsPGWfww",
+  authDomain: "suresh-banking-proj.firebaseapp.com",
+  projectId: "suresh-banking-proj",
+  storageBucket: "suresh-banking-proj.firebasestorage.app",
+  messagingSenderId: "359099363542",
+  appId: "1:359099363542:web:2ff567d69d9fba6f61d977"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+
+const CACHE_KEY = "suresh_student_portal_v3_cache";
+const SESSION_KEY = "suresh_student_portal_v3_session";
+
+const DEFAULT_HEAD_ACCESS = {
+  primaryAdminEmail: "",
+  headEmail: "",
+  perms: {
+    studentPortal: {
+      viewDashboard: true, manageSchedules: true, verifyAttendance: true,
+      manageBatchesVenues: true, viewStudents: true, editStudents: false,
+      deleteRecords: false, viewIbps: true, manageIbps: false, viewReports: true, viewAudit: true
+    },
+    staffApp: {
+      viewDashboard: true, manageSchedules: true, viewAttendance: true,
+      editAttendance: false, lockDates: false, manageStaff: false,
+      manageBatches: true, viewReports: true, viewAudit: true
+    }
+  }
+};
+
+const state = {
+  user: null, // { role: 'PrimaryAdmin'|'Head'|'Incharge'|'Staff-cum-Incharge'|'Staff'|'Student', id, name, email, batchId, batchName, rollNo }
+  tab: "dashboard",
+  dashDate: todayStr(),
+  schedDate: todayStr(),
+  verifyDate: todayStr(),
+  verifyBatch: "",
+  sessDate: todayStr(),
+  stuSearch: "",
+  stuFilterBatch: "",
+  piiUnmaskedUntil: 0,
+  selectedReport: "student_att",
+  reportMode: "daily",
+  reportFrom: todayStr(),
+  reportTo: todayStr(),
+  reportMonth: todayStr().slice(0, 7),
+  reportBatch: "",
+  reportStaff: "",
+  // Synced collections
+  staff: [],
+  staffAttendance: [],
+  locks: {},
+  batches: [],
+  venues: [],
+  schedules: [],
+  dailyAllocations: {},
+  studentAttendance: [],
+  students: [],
+  ibps: [],
+  audit: [],
+  headAccess: JSON.parse(JSON.stringify(DEFAULT_HEAD_ACCESS)),
+  branding: { instituteName: "SURESH' BANKING PORTAL", subtitle: "Student GPS Attendance Portal", logoDataUrl: "" },
+  portalSettings: { showStudentDemo: false, checkInWindowMins: 180 },
+  listeners: {},
+  unsubs: [],
+  privUnsubs: [],
+  syncStart: Date.now()
+};
+
+// ---------- Utilities ----------
+function todayStr() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function shiftDate(ymd, delta) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + delta);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+}
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function uid(p="id") { return `${p}_${Date.now()}_${Math.random().toString(36).slice(2,7)}`; }
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.remove("hidden");
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.add("hidden"), 3400);
+}
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000, toRad = x => x * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function maskMobile(m) {
+  const s = String(m || "");
+  if (Date.now() < state.piiUnmaskedUntil) return s;
+  return s.length >= 10 ? s.slice(0,2) + "******" + s.slice(-2) : "****";
+}
+function maskDob(d) {
+  if (Date.now() < state.piiUnmaskedUntil) return String(d || "");
+  return "••••••••";
+}
+
+function toMinutes(h, m, ap) {
+  let hr = parseInt(h, 10) % 12;
+  if (ap === "PM") hr += 12;
+  return hr * 60 + parseInt(m, 10);
+}
+function fmt12(h, m, ap) { return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")} ${ap}`; }
+function parse12(str) {
+  const m = String(str || "").match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!m) return { h: "09", m: "30", ap: "AM" };
+  return { h: String(m[1]).padStart(2,"0"), m: m[2], ap: m[3].toUpperCase() };
+}
+function calcDuration(startStr, endStr) {
+  const s = parse12(startStr), e = parse12(endStr);
+  let diff = toMinutes(e.h, e.m, e.ap) - toMinutes(s.h, s.m, s.ap);
+  if (diff < 0) diff += 1440;
+  return { mins: diff, sessions: diff <= 0 ? 0 : Math.max(1, Math.round(diff / 90 * 2) / 2) };
+}
+function hourOpts(sel) { return ["01","02","03","04","05","06","07","08","09","10","11","12"].map(v => `<option value="${v}" ${v===sel?"selected":""}>${v}</option>`).join(""); }
+function minOpts(sel) { return ["00","05","10","15","20","25","30","35","40","45","50","55"].map(v => `<option value="${v}" ${v===sel?"selected":""}>${v}</option>`).join(""); }
+function apOpts(sel) { return ["AM","PM"].map(v => `<option value="${v}" ${v===sel?"selected":""}>${v}</option>`).join(""); }
+
+function mergeHeadAccess(d) {
+  const base = JSON.parse(JSON.stringify(DEFAULT_HEAD_ACCESS));
+  if (!d) return base;
+  base.primaryAdminEmail = (d.primaryAdminEmail || "").trim().toLowerCase();
+  base.headEmail = (d.headEmail || "").trim().toLowerCase();
+  if (d.perms?.studentPortal) Object.assign(base.perms.studentPortal, d.perms.studentPortal);
+  if (d.perms?.staffApp) Object.assign(base.perms.staffApp, d.perms.staffApp);
+  return base;
+}
+
+function saveCache() {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      staff: state.staff, staffAttendance: state.staffAttendance.slice(0,1500), locks: state.locks,
+      batches: state.batches, venues: state.venues, schedules: state.schedules,
+      dailyAllocations: state.dailyAllocations, studentAttendance: state.studentAttendance.slice(0,2500),
+      headAccess: state.headAccess, branding: state.branding, portalSettings: state.portalSettings
+    }));
+  } catch (e) {}
+}
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (!c) return;
+    if (c.staff) state.staff = c.staff;
+    if (c.staffAttendance) state.staffAttendance = c.staffAttendance;
+    if (c.locks) state.locks = c.locks;
+    if (c.batches) state.batches = c.batches;
+    if (c.venues) state.venues = c.venues;
+    if (c.schedules) state.schedules = c.schedules;
+    if (c.dailyAllocations) state.dailyAllocations = c.dailyAllocations;
+    if (c.studentAttendance) state.studentAttendance = c.studentAttendance;
+    if (c.headAccess) state.headAccess = mergeHeadAccess(c.headAccess);
+    if (c.branding) state.branding = c.branding;
+    if (c.portalSettings) state.portalSettings = { ...state.portalSettings, ...c.portalSettings };
+  } catch (e) {}
+}
+
+// Role helpers
+function isPrimaryAdmin() { return state.user?.role === "PrimaryAdmin"; }
+function isHead() { return state.user?.role === "Head"; }
+function isAdminOrHead() { return isPrimaryAdmin() || isHead(); }
+function isStudent() { return state.user?.role === "Student"; }
+function hasHeadPerm(key) {
+  if (isPrimaryAdmin()) return true;
+  if (isHead()) return !!state.headAccess.perms.studentPortal[key];
+  return false;
+}
+function actorLabel() {
+  if (!state.user) return "Unknown";
+  if (isPrimaryAdmin()) return `Admin (${state.user.email})`;
+  if (isHead()) return `Head (${state.user.email})`;
+  if (isStudent()) return `Student ${state.user.name} (${state.user.rollNo || state.user.id})`;
+  return `${state.user.name} (${state.user.id})`;
+}
+function isDateLocked(ymd) { return !!state.locks[ymd]?.locked; }
+
+function getGpsVerifiedCount(date, batchId) {
+  if (!batchId) return 0;
+  return state.studentAttendance.filter(r => r.date === date && r.batchId === batchId && r.status === "verified").length;
+}
+function getGpsTotalCount(date, batchId) {
+  if (!batchId) return 0;
+  return state.studentAttendance.filter(r => r.date === date && r.batchId === batchId).length;
+}
+
+function getAutoVenueForBatch(batchId, date) {
+  if (!batchId) return { venueId: "", venueName: "", source: "" };
+  const alloc = state.dailyAllocations[`${date}__${batchId}`];
+  if (alloc?.venueId) {
+    const v = state.venues.find(x => x.id === alloc.venueId);
+    return { venueId: alloc.venueId, venueName: v?.name || alloc.venueName || "", source: "Daily Allocation" };
+  }
+  const b = state.batches.find(x => x.id === batchId);
+  if (b?.defaultVenueId) {
+    const v = state.venues.find(x => x.id === b.defaultVenueId);
+    return { venueId: b.defaultVenueId, venueName: v?.name || b.defaultVenueName || "", source: "Batch Default Venue" };
+  }
+  const prev = state.schedules.filter(s => s.batchId === batchId && s.venueId).sort((a,b) => (b.date||"").localeCompare(a.date||""))[0];
+  if (prev) {
+    const v = state.venues.find(x => x.id === prev.venueId);
+    return { venueId: prev.venueId, venueName: v?.name || prev.venueName || "", source: `Last Used (${prev.date})` };
+  }
+  return { venueId: "", venueName: "", source: "" };
+}
+
+function isUserInchargeForSchedule(s, uidStr) {
+  if (!s || !uidStr) return false;
+  if (s.primaryInchargeId === uidStr) return true;
+  if (Array.isArray(s.extraInchargeIds) && s.extraInchargeIds.includes(uidStr)) return true;
+  const alloc = state.dailyAllocations[`${s.date}__${s.batchId}`];
+  if (alloc && Array.isArray(alloc.inchargeIds) && alloc.inchargeIds.includes(uidStr)) return true;
+  return false;
+}
+function getInchargeBatchIdsForDate(date, uidStr) {
+  const set = new Set();
+  state.schedules.filter(s => s.date === date && isUserInchargeForSchedule(s, uidStr)).forEach(s => { if (s.batchId) set.add(s.batchId); });
+  Object.values(state.dailyAllocations).filter(a => a.date === date && Array.isArray(a.inchargeIds) && a.inchargeIds.includes(uidStr)).forEach(a => { if (a.batchId) set.add(a.batchId); });
+  return set;
+}
+
+async function logAudit(action, target, details="") {
+  const id = uid("aud");
+  const entry = {
+    id, app: "Student Portal", ts: new Date().toISOString(), date: todayStr(),
+    actor: actorLabel(), actorRole: state.user?.role || "System",
+    action, target: String(target || ""), details: String(details || "")
+  };
+  state.audit.unshift(entry);
+  try { await setDoc(doc(db, "suresh_student_portal", "main", "audit_logs", id), entry); } catch (e) {}
+}
+
+function applyBranding() {
+  const b = state.branding || {};
+  const name = b.instituteName || "SURESH' BANKING PORTAL";
+  document.getElementById("loginInstName").textContent = name;
+  document.getElementById("topInstName").textContent = name;
+  const setLogo = (el) => {
+    if (b.logoDataUrl) el.innerHTML = `<img src="${b.logoDataUrl}" alt="Logo" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
+    else el.textContent = "SB";
+  };
+  setLogo(document.getElementById("loginLogoWrap"));
+  setLogo(document.getElementById("topLogoWrap"));
+  document.getElementById("studentDemoBox").classList.toggle("hidden", !state.portalSettings.showStudentDemo);
+}
+
+// ---------- Anti-Hang Firestore Engine ----------
+function updateCloudStatus() {
+  const vals = Object.values(state.listeners);
+  const ok = vals.filter(v => v.status === "ok").length;
+  const err = vals.filter(v => v.status === "error").length;
+  const tot = vals.length || 1;
+  let cls = "dot-warn", txt = `Syncing (${ok}/${tot})`;
+  if (err > 0 && ok === 0) { cls = "dot-err"; txt = "Offline / Error"; }
+  else if (err > 0) { cls = "dot-warn"; txt = `Partial (${ok}/${tot})`; }
+  else if (ok === tot) { cls = "dot-ok"; txt = "Cloud Synced"; }
+  else if (Date.now() - state.syncStart > 6000) { cls = "dot-warn"; txt = `Cached (${ok}/${tot})`; }
+  ["loginDot","hdrDot"].forEach(id => { const el = document.getElementById(id); if (el) el.className = "dot " + cls; });
+  ["loginCloudText","hdrCloudText"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = txt; });
+}
+
+function watchCol(targetList, key, ref, onData) {
+  state.listeners[key] = { status: "connecting", count: 0, latency: 0, error: "" };
+  const t0 = Date.now();
+  const unsub = onSnapshot(ref, snap => {
+    state.listeners[key] = { status: "ok", count: snap.size, latency: Date.now() - t0, error: "" };
+    const arr = [];
+    snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+    onData(arr);
+    saveCache();
+    updateCloudStatus();
+    if (state.user) renderCurrentTab();
+  }, err => {
+    state.listeners[key] = { status: "error", count: 0, latency: Date.now() - t0, error: `${err.code||"err"}: ${err.message||""}` };
+    updateCloudStatus();
+  });
+  targetList.push(unsub);
+}
+
+function startPublicListeners() {
+  state.unsubs.forEach(u => { try { u(); } catch(e){} });
+  state.unsubs = [];
+  state.syncStart = Date.now();
+
+  watchCol(state.unsubs, "staff", collection(db, "suresh_attendance_app", "main", "staff"), arr => { state.staff = arr.sort((a,b)=>(a.id||"").localeCompare(b.id||"")); });
+  watchCol(state.unsubs, "staff_attendance", collection(db, "suresh_attendance_app", "main", "attendance"), arr => { state.staffAttendance = arr.sort((a,b)=>(b.date||"").localeCompare(a.date||"")); });
+  watchCol(state.unsubs, "locks", collection(db, "suresh_attendance_app", "main", "locks"), arr => { const m={}; arr.forEach(x=>m[x.id]=x); state.locks = m; });
+  watchCol(state.unsubs, "batches", collection(db, "suresh_student_portal", "main", "batches"), arr => { state.batches = arr.sort((a,b)=>(a.name||"").localeCompare(b.name||"")); });
+  watchCol(state.unsubs, "venues", collection(db, "suresh_student_portal", "main", "venues"), arr => { state.venues = arr.sort((a,b)=>(a.name||"").localeCompare(b.name||"")); });
+  watchCol(state.unsubs, "schedules", collection(db, "suresh_student_portal", "main", "schedules"), arr => { state.schedules = arr.sort((a,b)=>(a.startTime||"").localeCompare(b.startTime||"")); });
+  watchCol(state.unsubs, "daily_allocations", collection(db, "suresh_student_portal", "main", "daily_allocations"), arr => { const m={}; arr.forEach(x=>m[x.id]=x); state.dailyAllocations = m; });
+  watchCol(state.unsubs, "student_attendance", collection(db, "suresh_student_portal", "main", "student_attendance"), arr => { state.studentAttendance = arr.sort((a,b)=>(b.date||"").localeCompare(a.date||"")); });
+  watchCol(state.unsubs, "config", collection(db, "suresh_student_portal", "main", "config"), arr => {
+    const ha = arr.find(x => x.id === "head_access");
+    if (ha) { state.headAccess = mergeHeadAccess(ha); recomputeAuthRole(); }
+    const br = arr.find(x => x.id === "branding");
+    if (br) { state.branding = { ...state.branding, ...br }; applyBranding(); }
+    const ps = arr.find(x => x.id === "portal_settings");
+    if (ps) { state.portalSettings = { ...state.portalSettings, ...ps }; applyBranding(); }
+  });
+  clearTimeout(window._watchdogT);
+  window._watchdogT = setTimeout(updateCloudStatus, 6000);
+}
+
+function startPrivateListeners() {
+  stopPrivateListeners();
+  watchCol(state.privUnsubs, "students (PII)", collection(db, "suresh_student_portal", "main", "students"), arr => { state.students = arr.sort((a,b)=>(a.name||"").localeCompare(b.name||"")); });
+  watchCol(state.privUnsubs, "ibps_records (PII)", collection(db, "suresh_student_portal", "main", "ibps_records"), arr => { state.ibps = arr.sort((a,b)=>(b.examDate||"").localeCompare(a.examDate||"")); });
+  watchCol(state.privUnsubs, "audit_logs", collection(db, "suresh_student_portal", "main", "audit_logs"), arr => { state.audit = arr.sort((a,b)=>(b.ts||"").localeCompare(a.ts||"")); });
+}
+function stopPrivateListeners() {
+  state.privUnsubs.forEach(u => { try { u(); } catch(e){} });
+  state.privUnsubs = [];
+  state.students = []; state.ibps = []; state.audit = [];
+  delete state.listeners["students (PII)"];
+  delete state.listeners["ibps_records (PII)"];
+  delete state.listeners["audit_logs"];
+}
+
+window.openDiagnostics = () => {
+  const rows = Object.entries(state.listeners).map(([k, v]) => {
+    const b = v.status === "ok" ? `<span class="badge b-ok">OK (${v.count})</span>` :
+              v.status === "error" ? `<span class="badge b-err">Error</span>` : `<span class="badge b-warn">Connecting</span>`;
+    return `<tr><td><b>${esc(k)}</b></td><td>${b}</td><td>${v.latency}ms</td><td style="font-size:11px;color:#b91c1c;">${esc(v.error || "—")}</td></tr>`;
+  }).join("");
+  openModal(`
+    <div class="card-head"><span class="card-title">Firestore Connection Diagnostics</span><button class="btn-outline btn-sm" onclick="closeModal()">Close</button></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Project: <b>suresh-banking-proj</b> • Zero-Trust Student Vault active • PII listeners attach only for Firebase Authenticated Admin/Head.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Listener</th><th>Status</th><th>Latency</th><th>Error Detail</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn-accent" onclick="retryCloudSync()">Retry Cloud Sync</button>
+    </div>
+  `);
+};
+window.retryCloudSync = () => {
+  startPublicListeners();
+  if (isAdminOrHead()) startPrivateListeners();
+  toast("Reconnecting to Firebase...");
+  closeModal();
+};
+
+// ---------- Authentication ----------
+window.toggleStaffPortalLogin = (showStaff) => {
+  document.getElementById("studentLoginPanel").classList.toggle("hidden", showStaff);
+  document.getElementById("staffAdminPanel").classList.toggle("hidden", !showStaff);
+};
+window.switchStaffAdminTab = (tab) => {
+  document.getElementById("tabStaffBtn").classList.toggle("active", tab === "staff");
+  document.getElementById("tabAdminBtn").classList.toggle("active", tab === "admin");
+  document.getElementById("staffLoginForm").classList.toggle("hidden", tab !== "staff");
+  document.getElementById("adminLoginForm").classList.toggle("hidden", tab !== "admin");
+};
+window.fillStudentDemo = () => {
+  document.getElementById("stuMobile").value = "9999999999";
+  document.getElementById("stuDob").value = "01012000";
+};
+
+function resolveFirebaseEmailRole(email) {
+  const em = (email || "").trim().toLowerCase();
+  const headEm = (state.headAccess.headEmail || "").trim().toLowerCase();
+  const primEm = (state.headAccess.primaryAdminEmail || "").trim().toLowerCase();
+  if (headEm && em === headEm && em !== primEm) return "Head";
+  return "PrimaryAdmin";
+}
+function recomputeAuthRole() {
+  if (!state.user || !state.user.email) return;
+  const newRole = resolveFirebaseEmailRole(state.user.email);
+  if (newRole !== state.user.role) {
+    state.user.role = newRole;
+    state.user.name = newRole === "Head" ? "Head" : "Admin";
+    buildNav();
+    renderCurrentTab();
+  }
+}
+
+window.handleStudentLogin = async (e) => {
+  e.preventDefault();
+  const mob = document.getElementById("stuMobile").value.trim().replace(/\D/g, "");
+  const dob = document.getElementById("stuDob").value.trim().replace(/\D/g, "");
+  const errEl = document.getElementById("stuLoginErr");
+  const btn = document.getElementById("stuLoginBtn");
+  errEl.classList.add("hidden");
+  if (mob.length !== 10 || dob.length !== 8) {
+    errEl.textContent = "Enter 10-digit mobile and 8-digit DOB (DDMMYYYY).";
+    errEl.classList.remove("hidden"); return;
+  }
+  btn.disabled = true; btn.textContent = "Verifying...";
+  try {
+    const hash = await sha256Hex(`${mob}|${dob}`);
+    const snap = await getDoc(doc(db, "suresh_student_portal", "main", "student_vault", hash));
+    if (!snap.exists()) {
+      // Optional demo fallback ONLY if Admin turned on showStudentDemo
+      if (state.portalSettings.showStudentDemo && mob === "9999999999" && dob === "01012000") {
+        const b = state.batches[0];
+        const demoUser = { role: "Student", id: "DEMO_STU", name: "Demo Student", rollNo: "DEMO01", batchId: b?.id || "", batchName: b?.name || "Demo Batch" };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(demoUser));
+        enterApp(demoUser);
+        return;
+      }
+      errEl.textContent = "Invalid Mobile Number or DOB (or Vault not synced yet).";
+      errEl.classList.remove("hidden"); return;
+    }
+    const v = snap.data();
+    if (v.status === "Inactive") {
+      errEl.textContent = "Student profile is inactive. Contact Office.";
+      errEl.classList.remove("hidden"); return;
+    }
+    const sess = { role: "Student", id: v.studentId, name: v.name, rollNo: v.rollNo || "", batchId: v.batchId || "", batchName: v.batchName || "" };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+    enterApp(sess);
+  } catch (err) {
+    errEl.textContent = "Login error: " + (err.message || err.code);
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false; btn.textContent = "Student Sign In";
+  }
+};
+
+window.handleStaffLogin = (e) => {
+  e.preventDefault();
+  const idInput = document.getElementById("staffLoginId").value.trim().toUpperCase();
+  const pass = document.getElementById("staffLoginPass").value;
+  const errEl = document.getElementById("staffLoginErr");
+  errEl.classList.add("hidden");
+  const found = state.staff.find(s => String(s.id || "").toUpperCase() === idInput);
+  if (!found || found.password !== pass) {
+    errEl.textContent = "Invalid User ID or Password."; errEl.classList.remove("hidden"); return;
+  }
+  if (found.active === false) {
+    errEl.textContent = "Account disabled. Contact Admin."; errEl.classList.remove("hidden"); return;
+  }
+  const sess = { role: found.role || "Staff", id: found.id, name: found.name, email: "" };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+  enterApp(sess);
+  logAudit("Login", "Student Portal", `${sess.role} ${sess.id} signed in`);
+};
+
+window.handleAdminLogin = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("adminEmail").value.trim().toLowerCase();
+  const pass = document.getElementById("adminPass").value;
+  const errEl = document.getElementById("adminLoginErr");
+  const btn = document.getElementById("adminLoginBtn");
+  errEl.classList.add("hidden");
+  btn.disabled = true; btn.textContent = "Signing in...";
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, pass);
+    const role = resolveFirebaseEmailRole(cred.user.email);
+    if (!state.headAccess.primaryAdminEmail && role === "PrimaryAdmin") {
+      state.headAccess.primaryAdminEmail = email;
+      try { await setDoc(doc(db, "suresh_student_portal", "main", "config", "head_access"), { ...state.headAccess, updatedAt: new Date().toISOString(), updatedBy: email }, { merge: true }); } catch(ex){}
+    }
+    localStorage.removeItem(SESSION_KEY);
+    enterApp({ role, id: email, name: role === "Head" ? "Head" : "Admin", email: cred.user.email });
+    logAudit("Login", "Student Portal", `${role} signed in`);
+  } catch (err) {
+    errEl.textContent = err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" ? "Invalid email or password." : (err.message || "Login failed.");
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false; btn.textContent = "Sign In";
+  }
+};
+
+function enterApp(userObj) {
+  state.user = userObj;
+  document.getElementById("loginView").classList.add("hidden");
+  document.getElementById("appShell").classList.remove("hidden");
+  const roleLabel = userObj.role === "PrimaryAdmin" ? `Primary Admin • ${userObj.email}` :
+                    userObj.role === "Head" ? `Head • ${userObj.email}` :
+                    userObj.role === "Student" ? `${userObj.name} (${userObj.batchName || "Student"})` :
+                    `${userObj.name} (${userObj.id}) • ${userObj.role}`;
+  document.getElementById("topUserInfo").textContent = roleLabel;
+  if (isAdminOrHead()) startPrivateListeners();
+  else stopPrivateListeners();
+  buildNav();
+  const allowed = getAllowedTabs();
+  if (!allowed.find(t => t.id === state.tab)) state.tab = allowed[0]?.id || "schedule";
+  switchTab(state.tab);
+}
+
+window.logout = async () => {
+  localStorage.removeItem(SESSION_KEY);
+  stopPrivateListeners();
+  try { await signOut(auth); } catch(e){}
+  state.user = null;
+  document.getElementById("appShell").classList.add("hidden");
+  document.getElementById("loginView").classList.remove("hidden");
+  toggleStaffPortalLogin(false);
+  document.getElementById("stuDob").value = "";
+  document.getElementById("staffLoginPass").value = "";
+  document.getElementById("adminPass").value = "";
+};
+
+function getAllowedTabs() {
+  if (isStudent()) return [{ id: "student_home", label: "GPS Check-In & History" }];
+  const tabs = [];
+  if (isPrimaryAdmin() || (isHead() && hasHeadPerm("viewDashboard")) || !isAdminOrHead()) tabs.push({ id: "dashboard", label: "Daily Dashboard" });
+  tabs.push({ id: "schedule", label: "Schedule" });
+  if (isPrimaryAdmin() || (isHead() && hasHeadPerm("verifyAttendance")) || !isAdminOrHead()) tabs.push({ id: "verify", label: "Verify GPS Attendance" });
+  tabs.push({ id: "sessions", label: "Staff Sessions" });
+  if (isPrimaryAdmin() || (isHead() && hasHeadPerm("viewStudents"))) tabs.push({ id: "students", label: "Students" });
+  if (isPrimaryAdmin() || (isHead() && hasHeadPerm("manageBatchesVenues"))) tabs.push({ id: "batches", label: "Batches & Venues" });
+  if (isPrimaryAdmin() || (isHead() && hasHeadPerm("viewIbps"))) tabs.push({ id: "ibps", label: "IBPS Exams" });
+  if (isPrimaryAdmin() || (isHead() && hasHeadPerm("viewReports"))) tabs.push({ id: "reports", label: "Reports" });
+  if (isPrimaryAdmin() || (isHead() && hasHeadPerm("viewAudit"))) tabs.push({ id: "audit", label: "Audit Log" });
+  if (isAdminOrHead()) tabs.push({ id: "settings", label: "Settings" });
+  return tabs;
+}
+
+function buildNav() {
+  const tabs = getAllowedTabs();
+  document.getElementById("navBar").innerHTML = tabs.map(t =>
+    `<button class="nav-btn ${state.tab===t.id?"active":""}" onclick="switchTab('${t.id}')">${esc(t.label)}</button>`
+  ).join("");
+}
+window.switchTab = (id) => {
+  state.tab = id;
+  buildNav();
+  document.querySelectorAll(".sec").forEach(s => s.classList.add("hidden"));
+  document.getElementById("sec-" + id)?.classList.remove("hidden");
+  renderCurrentTab();
+};
+function renderCurrentTab() {
+  if (!state.user) return;
+  const map = {
+    student_home: renderStudentHome, dashboard: renderDashboard, schedule: renderSchedule,
+    verify: renderVerify, sessions: renderSessions, students: renderStudents,
+    batches: renderBatchesVenues, ibps: renderIbps, reports: renderReports,
+    audit: renderAudit, settings: renderSettings
+  };
+  map[state.tab]?.();
+}
+
+// ============================================================
+// STUDENT HOME (GPS Check-In & Own History)
+// ============================================================
+function renderStudentHome() {
+  const sec = document.getElementById("sec-student_home");
+  const u = state.user;
+  const today = todayStr();
+  const b = state.batches.find(x => x.id === u.batchId);
+  const todayScheds = state.schedules.filter(s => s.date === today && s.batchId === u.batchId);
+  const autoV = getAutoVenueForBatch(u.batchId, today);
+  const venueId = todayScheds[0]?.venueId || autoV.venueId || b?.defaultVenueId || "";
+  const venue = state.venues.find(v => v.id === venueId);
+  const myToday = state.studentAttendance.find(r => r.date === today && r.studentId === u.id);
+  const myHistory = state.studentAttendance.filter(r => r.studentId === u.id).slice(0, 30);
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-title">Welcome, ${esc(u.name)}</span>
+          <div style="font-size:12px;color:var(--muted);">Batch: <b>${esc(b?.name || u.batchName || "Unassigned")}</b> • Roll: <b>${esc(u.rollNo || "—")}</b></div>
+        </div>
+        <span class="badge b-info">${esc(today)}</span>
+      </div>
+
+      ${todayScheds.length ? `<div class="diff-box" style="margin-bottom:12px;">
+        <b>Today's Batch Schedule:</b>
+        ${todayScheds.map(s => `<div>• <b>${esc(s.startTime)}–${esc(s.endTime)}</b>: ${esc(s.topic || s.activityType)} (${esc(s.staffName)}) @ ${esc(s.venueName||"—")}</div>`).join("")}
+      </div>` : ""}
+
+      <div style="padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;text-align:center;">
+        <div style="font-size:13px;margin-bottom:8px;">Assigned GPS Venue: <b>${esc(venue?.name || "Not Configured")}</b> ${venue ? `(Radius: ${venue.radiusMeters || 150}m)` : ""}</div>
+        ${myToday ? `
+          <span class="badge ${myToday.status==="verified"?"b-ok":myToday.status==="flagged"?"b-err":"b-warn"}" style="font-size:13px;padding:7px 14px;">
+            Checked In at ${esc(myToday.checkInTime)} • Status: ${esc(myToday.status.toUpperCase())} (${myToday.distanceMeters ?? "?"}m)
+          </span>
+        ` : `
+          <button id="gpsBtn" class="btn-ok" style="padding:12px 24px;font-size:15px;" onclick="markStudentGps('${esc(venueId)}')" ${venue?"":"disabled"}>
+            Mark Today's GPS Attendance
+          </button>
+          <div id="gpsStatusMsg" style="font-size:12px;color:var(--muted);margin-top:8px;">Allow location permission when prompted.</div>
+        `}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">My Recent Attendance History (${myHistory.length})</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Batch & Venue</th><th>Check-In Time</th><th>Distance</th><th>Status</th></tr></thead><tbody>
+        ${myHistory.map(r => `<tr>
+          <td><b>${esc(r.date)}</b></td>
+          <td>${esc(r.batchName)}<div style="font-size:11px;color:var(--muted);">${esc(r.venueName||"—")}</div></td>
+          <td>${esc(r.checkInTime)}</td>
+          <td>${r.distanceMeters != null ? r.distanceMeters+"m" : "—"}</td>
+          <td><span class="badge ${r.status==="verified"?"b-ok":r.status==="flagged"?"b-err":"b-warn"}">${esc(r.status)}</span></td>
+        </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">No attendance history yet.</td></tr>`}
+      </tbody></table></div>
+    </div>
+  `;
+}
+
+window.markStudentGps = (venueId) => {
+  const venue = state.venues.find(v => v.id === venueId);
+  if (!venue) { toast("No venue configured for your batch today."); return; }
+  if (!navigator.geolocation) { toast("Geolocation not supported by this browser."); return; }
+  const btn = document.getElementById("gpsBtn");
+  const msg = document.getElementById("gpsStatusMsg");
+  btn.disabled = true; btn.textContent = "Reading GPS...";
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    const dist = haversineMeters(lat, lng, Number(venue.lat), Number(venue.lng));
+    const maxR = Number(venue.radiusMeters || 150);
+    const valid = dist <= maxR;
+    if (!valid) {
+      msg.innerHTML = `<span style="color:var(--err);font-weight:700;">Outside classroom radius (${dist}m away; allowed ${maxR}m). Move closer and retry.</span>`;
+      btn.disabled = false; btn.textContent = "Retry GPS Check-In";
+      return;
+    }
+    const today = todayStr();
+    const u = state.user;
+    const docId = `${today}__${u.id}`;
+    const rec = {
+      id: docId, date: today, studentId: u.id, studentName: u.name, rollNo: u.rollNo || "",
+      batchId: u.batchId || "", batchName: u.batchName || "", venueId: venue.id, venueName: venue.name,
+      checkInTime: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }),
+      lat, lng, distanceMeters: dist, gpsValid: true, status: "pending", createdAt: new Date().toISOString()
+    };
+    try {
+      await setDoc(doc(db, "suresh_student_portal", "main", "student_attendance", docId), rec);
+      toast(`Checked in! (${dist}m from ${venue.name}). Pending Incharge verification.`);
+    } catch (err) {
+      msg.textContent = "Save failed: " + err.message;
+      btn.disabled = false; btn.textContent = "Mark Today's GPS Attendance";
+    }
+  }, err => {
+    msg.innerHTML = `<span style="color:var(--err);">GPS Error: ${esc(err.message)}</span>`;
+    btn.disabled = false; btn.textContent = "Retry GPS Check-In";
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+};
+
+// ============================================================
+// DAILY BATCH DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const sec = document.getElementById("sec-dashboard");
+  const d = state.dashDate;
+  const locked = isDateLocked(d);
+  let dayScheds = state.schedules.filter(s => s.date === d);
+  let dayStaffAtt = state.staffAttendance.filter(a => a.date === d && !a.hidden);
+  let dayStuAtt = state.studentAttendance.filter(r => r.date === d);
+
+  if (!isAdminOrHead()) {
+    const uidStr = state.user.id;
+    const myB = getInchargeBatchIdsForDate(d, uidStr);
+    dayScheds = dayScheds.filter(s => myB.has(s.batchId) || s.staffId === uidStr || isUserInchargeForSchedule(s, uidStr));
+    dayStaffAtt = dayStaffAtt.filter(a => myB.has(a.batchId) || a.staffId === uidStr || a.enteredByInchargeId === uidStr);
+    dayStuAtt = dayStuAtt.filter(r => myB.has(r.batchId));
+  }
+
+  const verGps = dayStuAtt.filter(r => r.status === "verified").length;
+  const pendGps = dayStuAtt.filter(r => r.status === "pending").length;
+  const bIds = [...new Set([...dayScheds.map(s=>s.batchId), ...dayStuAtt.map(r=>r.batchId), ...dayStaffAtt.map(a=>a.batchId)].filter(Boolean))];
+
+  const cards = bIds.map(bid => {
+    const b = state.batches.find(x => x.id === bid);
+    const bName = b?.name || dayScheds.find(s=>s.batchId===bid)?.batchName || bid;
+    const bS = dayScheds.filter(s => s.batchId === bid);
+    const bA = dayStaffAtt.filter(a => a.batchId === bid);
+    const gpsV = getGpsVerifiedCount(d, bid), gpsT = getGpsTotalCount(d, bid);
+    const phys = bA.find(a => a.studentCount !== "" && a.studentCount != null)?.studentCount;
+    const diff = phys != null && phys !== "" ? Number(phys) - gpsV : null;
+
+    return `<div class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-title">${esc(bName)}</span>
+          <div style="font-size:12px;color:var(--muted);">Venue: <b>${esc(bS[0]?.venueName || b?.defaultVenueName || "—")}</b></div>
+        </div>
+        <div class="pill-row">
+          <span class="badge b-ok">GPS Verified: ${gpsV}/${gpsT}</span>
+          <span class="badge b-info">Physical: ${phys ?? "—"}</span>
+          ${diff!==null ? `<span class="badge ${diff===0?"b-ok":"b-warn"}">Diff: ${diff>0?"+":""}${diff}</span>` : ""}
+        </div>
+      </div>
+      ${bS.map(s => {
+        const m = bA.find(a => a.scheduleId === s.id);
+        return `<div style="padding:6px 0;border-top:1px solid #f1f5f9;font-size:12.5px;">
+          <b>${esc(s.startTime)}–${esc(s.endTime)}</b> • ${esc(s.activityType)}: <b>${esc(s.topic)}</b> • Staff: <b>${esc(m ? m.staffName : s.staffName)}</b>
+          ${m && m.staffId !== s.staffId ? `<span class="badge b-err">Substituted</span>` : ""}
+          <span class="badge ${!m?"b-slate":m.verificationStatus==="Verified"?"b-ok":m.staffAction==="Modified"?"b-info":"b-warn"}" style="float:right;">
+            ${!m ? "Scheduled" : m.verificationStatus}
+          </span>
+        </div>`;
+      }).join("") || `<div style="font-size:12px;color:var(--muted);">No schedules logged for this batch today.</div>`}
+    </div>`;
+  }).join("");
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><span class="card-title">Daily Operations Dashboard</span> <span class="badge ${locked?"b-err":"b-ok"}">${locked?"Day Locked":"Open"}</span></div>
+        <div class="pill-row">
+          <button class="btn-outline btn-sm" onclick="state.dashDate='${shiftDate(d,-1)}';renderDashboard();">Yesterday</button>
+          <input type="date" value="${d}" onchange="state.dashDate=this.value;renderDashboard();" style="width:auto;padding:5px 8px;" />
+          <button class="btn-outline btn-sm" onclick="state.dashDate='${shiftDate(d,1)}';renderDashboard();">Tomorrow</button>
+          <button class="btn-ok btn-sm" onclick="copyWhatsApp()">Copy WhatsApp</button>
+        </div>
+      </div>
+      <div class="grid-4">
+        <div class="kpi"><div class="kpi-val">${dayScheds.length}</div><div class="kpi-lbl">Scheduled Slots</div></div>
+        <div class="kpi"><div class="kpi-val" style="color:var(--ok);">${verGps}</div><div class="kpi-lbl">GPS Verified Students</div></div>
+        <div class="kpi"><div class="kpi-val" style="color:var(--warn);">${pendGps}</div><div class="kpi-lbl">GPS Pending Verify</div></div>
+        <div class="kpi"><div class="kpi-val">${dayStaffAtt.filter(a=>a.verificationStatus==="Verified").length}/${dayStaffAtt.length}</div><div class="kpi-lbl">Staff Sessions Verified</div></div>
+      </div>
+    </div>
+    ${cards || `<div class="card" style="text-align:center;color:var(--muted);padding:24px;">No batch activity for ${esc(d)}.</div>`}
+  `;
+}
+window.copyWhatsApp = () => {
+  const d = state.dashDate;
+  const scheds = state.schedules.filter(s => s.date === d);
+  const bIds = [...new Set(scheds.map(s => s.batchId).filter(Boolean))];
+  let txt = `*SURESH' BANKING — DAILY SUMMARY (${d})*\n`;
+  bIds.forEach(bid => {
+    const b = state.batches.find(x => x.id === bid);
+    const gps = getGpsVerifiedCount(d, bid);
+    const bA = state.staffAttendance.filter(a => a.date === d && a.batchId === bid);
+    const phys = bA.find(a => a.studentCount !== "" && a.studentCount != null)?.studentCount ?? "—";
+    txt += `\n*${b?.name || bid}* | GPS Verified: ${gps} | Physical: ${phys}\n`;
+    scheds.filter(s => s.batchId === bid).forEach(s => {
+      const m = bA.find(a => a.scheduleId === s.id);
+      txt += `• ${m?m.startTime+"-"+m.endTime:s.startTime+"-"+s.endTime}: ${m?m.staffName:s.staffName} (${s.topic}) [${m?m.verificationStatus:"Scheduled"}]\n`;
+    });
+  });
+  navigator.clipboard?.writeText(txt).then(() => toast("WhatsApp summary copied!"));
+};
+
+// ============================================================
+// SCHEDULE MODULE (Unified across both apps)
+// ============================================================
+function renderSchedule() {
+  const sec = document.getElementById("sec-schedule");
+  const d = state.schedDate;
+  const canManage = isPrimaryAdmin() || (isHead() && hasHeadPerm("manageSchedules"));
+  const locked = isDateLocked(d);
+  const allDayScheds = state.schedules.filter(s => s.date === d);
+  const activeStaff = state.staff.filter(s => s.active !== false);
+
+  let formHtml = "";
+  if (canManage) {
+    const batchOpts = `<option value="">-- Select Batch --</option>` + state.batches.filter(b => b.active !== false).map(b => `<option value="${esc(b.id)}">${esc(b.name)} (${esc(b.category||"Batch")})</option>`).join("");
+    const venueOpts = `<option value="">-- Select Venue --</option>` + state.venues.filter(v => v.active !== false).map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join("");
+    const staffOpts = `<option value="">-- Select Allotted Staff / Faculty --</option>` + activeStaff.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.id)} • ${esc(s.role)})</option>`).join("");
+    const incOpts = `<option value="">-- Select Primary Session & Headcount Incharge --</option>` + activeStaff.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.id)} • ${esc(s.role)})</option>`).join("");
+
+    formHtml = `<div class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-title" id="schedFormTitle">Allot Schedule (${esc(d)})</span>
+          <div style="font-size:11.5px;color:var(--muted);">Only Admin & Head can allot schedules (previous day up to current minute). Selecting a Batch auto-fetches its allocated Venue.</div>
+        </div>
+        <button class="btn-outline btn-sm" onclick="copyPrevDaySchedules()">Copy Previous Day (${esc(shiftDate(d,-1))})</button>
+      </div>
+      ${locked && !isPrimaryAdmin() ? `<div class="badge b-err">Date Locked — Only Primary Admin can edit.</div>` : `
+      <form id="schedForm" onsubmit="saveSchedule(event)">
+        <input type="hidden" id="schedEditId" value="" />
+        <div class="grid-3">
+          <div class="field"><label>Batch</label><select id="scBatch" onchange="onSchedBatchChange()" required>${batchOpts}</select></div>
+          <div class="field"><label>Venue <span id="scVenueAutoTag" style="color:var(--accent);font-weight:700;"></span></label><select id="scVenue" required>${venueOpts}</select></div>
+          <div class="field"><label>Activity Type</label>
+            <select id="scType">
+              <option value="Class Session">Class Session</option>
+              <option value="Test Correction">Test Correction</option>
+              <option value="Prelims Test">Prelims Test</option>
+              <option value="Mains Test">Mains Test</option>
+              <option value="Doubt Clearing">Doubt Clearing</option>
+              <option value="Non-Class Work">Non-Class Work</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Subject / Topic <span class="char-count" id="scTopicCnt">0/100</span></label><input id="scTopic" maxlength="100" oninput="document.getElementById('scTopicCnt').textContent=this.value.length+'/100'" placeholder="Subject / Topic / Test Number" required /></div>
+          <div class="field"><label>Allotted Staff / Faculty (Staff, Incharge, or Staff-cum-Incharge)</label><select id="scStaff" required>${staffOpts}</select></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>Start Time</label><div class="time-row"><select id="scSH" onchange="updateSchedDur()">${hourOpts("09")}</select><select id="scSM" onchange="updateSchedDur()">${minOpts("30")}</select><select id="scSAP" onchange="updateSchedDur()">${apOpts("AM")}</select></div></div>
+          <div class="field"><label>End Time</label><div class="time-row"><select id="scEH" onchange="updateSchedDur()">${hourOpts("11")}</select><select id="scEM" onchange="updateSchedDur()">${minOpts("00")}</select><select id="scEAP" onchange="updateSchedDur()">${apOpts("AM")}</select></div></div>
+          <div class="field"><label>Duration</label><div id="scDurPreview" style="padding:9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-weight:700;color:var(--navy);">90 mins • 1.0 session</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Primary Session & Headcount Incharge</label><select id="scPrimaryInc" required>${incOpts}</select></div>
+          <div class="field"><label>Additional GPS Verification Incharges (up to 5 more; max 6 total)</label>
+            <div class="pill-row" style="max-height:92px;overflow-y:auto;padding:6px;border:1px solid var(--border);border-radius:8px;background:#f8fafc;">
+              ${activeStaff.map(s => `<label class="chip-check"><input type="checkbox" name="scExtraInc" value="${esc(s.id)}" onchange="limitExtraIncharges(this)" /> ${esc(s.name)} (${esc(s.id)})</label>`).join("")}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="submit" class="btn-primary" id="schedSaveBtn">Save Schedule</button>
+          <button type="button" class="btn-outline" onclick="resetSchedForm()">Clear</button>
+        </div>
+      </form>`}
+    </div>`;
+  }
+
+  let listHtml = "";
+  if (isAdminOrHead()) {
+    listHtml = renderSchedTable(allDayScheds, canManage && (!locked || isPrimaryAdmin()), "All Allotted Schedules");
+  } else {
+    const uidStr = state.user.id;
+    const myB = getInchargeBatchIdsForDate(d, uidStr);
+    const incList = allDayScheds.filter(s => isUserInchargeForSchedule(s, uidStr) || (s.batchId && myB.has(s.batchId)));
+    const staffList = allDayScheds.filter(s => s.staffId === uidStr);
+    if (incList.length) listHtml += renderSchedTable(incList, false, "My Allotted Batch(es) — All Staffs, Timings & Venue (Incharge View)");
+    if (staffList.length) listHtml += renderSchedTable(staffList, false, "My Allotted Teaching / Duty Schedule (Staff View)");
+    if (!incList.length && !staffList.length) listHtml = `<div class="card" style="text-align:center;color:var(--muted);padding:24px;">No schedules assigned to you for <b>${esc(d)}</b>. Check Tomorrow or another date.</div>`;
+  }
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Schedule Module</span>
+        <div class="pill-row">
+          <button class="btn-outline btn-sm" onclick="state.schedDate='${shiftDate(todayStr(),-1)}';renderSchedule();">Yesterday</button>
+          <button class="btn-outline btn-sm ${d===todayStr()?"btn-accent":""}" onclick="state.schedDate='${todayStr()}';renderSchedule();">Today</button>
+          <button class="btn-outline btn-sm ${d===shiftDate(todayStr(),1)?"btn-accent":""}" onclick="state.schedDate='${shiftDate(todayStr(),1)}';renderSchedule();">Tomorrow</button>
+          <input type="date" value="${d}" onchange="state.schedDate=this.value;renderSchedule();" style="width:auto;padding:5px 8px;" />
+        </div>
+      </div>
+    </div>
+    ${formHtml}${listHtml}
+  `;
+}
+
+function renderSchedTable(list, canEdit, title) {
+  if (!list.length) return `<div class="card"><div class="card-head"><span class="card-title">${esc(title)}</span></div><p style="color:var(--muted);">No schedules for this date.</p></div>`;
+  return `<div class="card">
+    <div class="card-head"><span class="card-title">${esc(title)} (${list.length})</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Batch & Venue</th><th>Type & Topic</th><th>Timings</th><th>Allotted Staff</th><th>Incharge(s)</th><th>Status</th>${canEdit?"<th>Actions</th>":""}</tr></thead><tbody>
+      ${list.map(s => {
+        const m = state.staffAttendance.find(a => a.scheduleId === s.id && !a.hidden);
+        const incs = [s.primaryInchargeName ? `★ ${s.primaryInchargeName}` : "", ...(s.extraInchargeNames||[])].filter(Boolean).join(", ");
+        return `<tr>
+          <td><b>${esc(s.batchName)}</b><div style="font-size:11px;color:var(--muted);">${esc(s.venueName||"—")}</div></td>
+          <td><span class="badge b-info">${esc(s.activityType)}</span><div style="margin-top:2px;"><b>${esc(s.topic)}</b></div></td>
+          <td><b>${esc(s.startTime)} – ${esc(s.endTime)}</b><div style="font-size:11px;color:var(--muted);">${s.durationMins||0}m • ${s.sessions||1}s</div></td>
+          <td><b>${esc(s.staffName)}</b> (${esc(s.staffId)})</td>
+          <td style="font-size:12px;">${esc(incs || "—")}</td>
+          <td><span class="badge ${!m?"b-slate":m.verificationStatus==="Verified"?"b-ok":m.staffAction==="Modified"?"b-info":"b-warn"}">${!m?"Scheduled":m.verificationStatus}</span></td>
+          ${canEdit ? `<td style="white-space:nowrap;"><button class="btn-outline btn-sm" onclick="editSchedule('${esc(s.id)}')">Edit</button> <button class="btn-err btn-sm" onclick="deleteSchedule('${esc(s.id)}')">Del</button></td>` : ""}
+        </tr>`;
+      }).join("")}
+    </tbody></table></div>
+  </div>`;
+}
+
+window.onSchedBatchChange = () => {
+  const bid = document.getElementById("scBatch").value;
+  const tag = document.getElementById("scVenueAutoTag");
+  const auto = getAutoVenueForBatch(bid, state.schedDate);
+  if (auto.venueId) { document.getElementById("scVenue").value = auto.venueId; tag.textContent = `(Auto-fetched: ${auto.source})`; }
+  else tag.textContent = "";
+};
+window.updateSchedDur = () => {
+  const s = fmt12(document.getElementById("scSH").value, document.getElementById("scSM").value, document.getElementById("scSAP").value);
+  const e = fmt12(document.getElementById("scEH").value, document.getElementById("scEM").value, document.getElementById("scEAP").value);
+  const d = calcDuration(s, e);
+  document.getElementById("scDurPreview").textContent = `${d.mins} mins • ${d.sessions} session(s)`;
+};
+window.limitExtraIncharges = (cb) => {
+  if (document.querySelectorAll('input[name="scExtraInc"]:checked').length > 5) { cb.checked = false; toast("Max 6 total incharges per batch/slot."); }
+};
+window.resetSchedForm = () => {
+  document.getElementById("schedEditId").value = "";
+  document.getElementById("schedFormTitle").textContent = `Allot Schedule (${state.schedDate})`;
+  document.getElementById("schedSaveBtn").textContent = "Save Schedule";
+  document.getElementById("schedForm")?.reset();
+  document.getElementById("scVenueAutoTag").textContent = "";
+};
+window.editSchedule = (id) => {
+  const s = state.schedules.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById("schedEditId").value = s.id;
+  document.getElementById("schedFormTitle").textContent = `Edit Schedule (${s.date})`;
+  document.getElementById("schedSaveBtn").textContent = "Update Schedule";
+  document.getElementById("scBatch").value = s.batchId || "";
+  document.getElementById("scVenue").value = s.venueId || "";
+  document.getElementById("scType").value = s.activityType || "Class Session";
+  document.getElementById("scTopic").value = s.topic || "";
+  document.getElementById("scStaff").value = s.staffId || "";
+  document.getElementById("scPrimaryInc").value = s.primaryInchargeId || "";
+  const sp = parse12(s.startTime), ep = parse12(s.endTime);
+  document.getElementById("scSH").value = sp.h; document.getElementById("scSM").value = sp.m; document.getElementById("scSAP").value = sp.ap;
+  document.getElementById("scEH").value = ep.h; document.getElementById("scEM").value = ep.m; document.getElementById("scEAP").value = ep.ap;
+  updateSchedDur();
+  document.querySelectorAll('input[name="scExtraInc"]').forEach(cb => { cb.checked = Array.isArray(s.extraInchargeIds) && s.extraInchargeIds.includes(cb.value); });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+window.saveSchedule = async (e) => {
+  e.preventDefault();
+  const editId = document.getElementById("schedEditId").value;
+  const id = editId || uid("sch");
+  const batchId = document.getElementById("scBatch").value;
+  const bObj = state.batches.find(x => x.id === batchId);
+  const venueId = document.getElementById("scVenue").value;
+  const vObj = state.venues.find(x => x.id === venueId);
+  const staffId = document.getElementById("scStaff").value;
+  const stObj = state.staff.find(x => x.id === staffId);
+  const primaryInchargeId = document.getElementById("scPrimaryInc").value;
+  const pObj = state.staff.find(x => x.id === primaryInchargeId);
+  const extraIds = [...document.querySelectorAll('input[name="scExtraInc"]:checked')].map(c => c.value).filter(v => v !== primaryInchargeId).slice(0,5);
+  const extraNames = extraIds.map(eid => state.staff.find(x => x.id === eid)?.name || eid);
+  const startTime = fmt12(document.getElementById("scSH").value, document.getElementById("scSM").value, document.getElementById("scSAP").value);
+  const endTime = fmt12(document.getElementById("scEH").value, document.getElementById("scEM").value, document.getElementById("scEAP").value);
+  const dur = calcDuration(startTime, endTime);
+  if (dur.mins <= 0) { toast("End time must be after Start time."); return; }
+
+  const rec = {
+    id, date: state.schedDate, batchId, batchName: bObj?.name || "", venueId, venueName: vObj?.name || "",
+    activityType: document.getElementById("scType").value, topic: document.getElementById("scTopic").value.trim(),
+    startTime, endTime, durationMins: dur.mins, sessions: dur.sessions,
+    staffId, staffName: stObj?.name || staffId, staffRole: stObj?.role || "Staff",
+    primaryInchargeId, primaryInchargeName: pObj?.name || primaryInchargeId,
+    extraInchargeIds: extraIds, extraInchargeNames: extraNames,
+    updatedBy: actorLabel(), updatedAt: new Date().toISOString()
+  };
+  if (!editId) { rec.createdBy = actorLabel(); rec.createdAt = rec.updatedAt; }
+
+  try {
+    await setDoc(doc(db, "suresh_student_portal", "main", "schedules", id), rec, { merge: true });
+    if (batchId) {
+      const allocId = `${state.schedDate}__${batchId}`;
+      const existing = state.dailyAllocations[allocId] || {};
+      const mergedIncs = [...new Set([...(existing.inchargeIds||[]), primaryInchargeId, ...extraIds].filter(Boolean))].slice(0,6);
+      await setDoc(doc(db, "suresh_student_portal", "main", "daily_allocations", allocId), {
+        id: allocId, date: state.schedDate, batchId, batchName: bObj?.name || "",
+        venueId, venueName: vObj?.name || "", inchargeIds: mergedIncs, sessionMarkerId: primaryInchargeId,
+        updatedBy: actorLabel(), updatedAt: rec.updatedAt
+      }, { merge: true });
+      if (venueId && bObj && !bObj.defaultVenueId) {
+        await setDoc(doc(db, "suresh_student_portal", "main", "batches", batchId), { defaultVenueId: venueId, defaultVenueName: vObj?.name || "" }, { merge: true });
+      }
+    }
+    await logAudit(editId ? "Update Schedule" : "Create Schedule", `${rec.date} • ${rec.batchName}`, `Staff: ${rec.staffName}, Incharge: ${rec.primaryInchargeName}`);
+    toast("Schedule saved & synced to both apps!");
+    resetSchedForm();
+  } catch (err) { toast("Save failed: " + err.message); }
+};
+window.deleteSchedule = async (id) => {
+  const s = state.schedules.find(x => x.id === id);
+  if (!s || !confirm(`Delete schedule ${s.batchName} (${s.staffName})?`)) return;
+  await deleteDoc(doc(db, "suresh_student_portal", "main", "schedules", id));
+  await logAudit("Delete Schedule", `${s.date} • ${s.batchName}`, s.staffName);
+  toast("Schedule deleted.");
+};
+window.copyPrevDaySchedules = async () => {
+  const prev = shiftDate(state.schedDate, -1);
+  const list = state.schedules.filter(s => s.date === prev);
+  if (!list.length) { toast(`No schedules on ${prev}.`); return; }
+  if (!confirm(`Copy ${list.length} schedule(s) from ${prev} to ${state.schedDate}?`)) return;
+  const wb = writeBatch(db);
+  list.forEach(s => {
+    const nid = uid("sch");
+    wb.set(doc(db, "suresh_student_portal", "main", "schedules", nid), { ...s, id: nid, date: state.schedDate, createdBy: actorLabel(), createdAt: new Date().toISOString(), updatedBy: actorLabel(), updatedAt: new Date().toISOString() });
+  });
+  await wb.commit();
+  await logAudit("Copy Schedules", state.schedDate, `Copied ${list.length} from ${prev}`);
+  toast(`Copied ${list.length} schedule(s)!`);
+};
+
+// ============================================================
+// VERIFY STUDENT GPS ATTENDANCE
+// ============================================================
+function renderVerify() {
+  const sec = document.getElementById("sec-verify");
+  const d = state.verifyDate;
+  const locked = isDateLocked(d);
+  let allowedBatches = state.batches;
+  if (!isAdminOrHead()) {
+    const myB = getInchargeBatchIdsForDate(d, state.user.id);
+    allowedBatches = state.batches.filter(b => myB.has(b.id));
+  }
+  if (state.verifyBatch && !allowedBatches.some(b => b.id === state.verifyBatch)) state.verifyBatch = "";
+
+  let recs = state.studentAttendance.filter(r => r.date === d && allowedBatches.some(b => b.id === r.batchId));
+  if (state.verifyBatch) recs = recs.filter(r => r.batchId === state.verifyBatch);
+
+  const verCnt = recs.filter(r => r.status === "verified").length;
+  const pendCnt = recs.filter(r => r.status === "pending").length;
+  const flagCnt = recs.filter(r => r.status === "flagged").length;
+  const canAct = isPrimaryAdmin() || (!locked && (isAdminOrHead() ? hasHeadPerm("verifyAttendance") : true));
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><span class="card-title">Verify Student GPS Attendance</span> ${locked?`<span class="badge b-err">Locked</span>`:""}</div>
+        <div class="pill-row">
+          <input type="date" value="${d}" onchange="state.verifyDate=this.value;renderVerify();" style="width:auto;padding:5px 8px;" />
+          <select onchange="state.verifyBatch=this.value;renderVerify();" style="width:auto;padding:6px 10px;">
+            <option value="">All My Allotted Batches (${allowedBatches.length})</option>
+            ${allowedBatches.map(b => `<option value="${esc(b.id)}" ${state.verifyBatch===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:12px;">
+        <div class="kpi"><div class="kpi-val">${recs.length}</div><div class="kpi-lbl">Total GPS Check-Ins</div></div>
+        <div class="kpi"><div class="kpi-val" style="color:var(--ok);">${verCnt}</div><div class="kpi-lbl">Verified</div></div>
+        <div class="kpi"><div class="kpi-val" style="color:var(--warn);">${pendCnt}</div><div class="kpi-lbl">Pending</div></div>
+        <div class="kpi"><div class="kpi-val" style="color:var(--err);">${flagCnt}</div><div class="kpi-lbl">Flagged</div></div>
+      </div>
+      ${canAct && recs.length ? `<div class="pill-row" style="margin-bottom:10px;">
+        <button class="btn-ok btn-sm" onclick="bulkVerifyStudents('verified')">✓ Verify Selected</button>
+        <button class="btn-err btn-sm" onclick="bulkVerifyStudents('flagged')">Flag Selected</button>
+        <button class="btn-outline btn-sm" onclick="document.querySelectorAll('.stu-chk').forEach(c=>c.checked=true)">Select All</button>
+      </div>` : ""}
+      ${!allowedBatches.length && !isAdminOrHead() ? `<p style="color:var(--muted);text-align:center;padding:16px;">You are not allotted as an Incharge to any batch on ${esc(d)}.</p>` : `
+      <div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" style="width:auto;" onchange="document.querySelectorAll('.stu-chk').forEach(c=>c.checked=this.checked)" /></th><th>Student</th><th>Batch & Venue</th><th>Time & Dist</th><th>Status</th><th>Verified By</th>${canAct?"<th>Action</th>":""}</tr></thead><tbody>
+        ${recs.map(r => `<tr>
+          <td><input type="checkbox" class="stu-chk" value="${esc(r.id)}" style="width:auto;" /></td>
+          <td><b>${esc(r.studentName)}</b><div style="font-size:11px;color:var(--muted);">Roll: ${esc(r.rollNo||"—")}</div></td>
+          <td>${esc(r.batchName)}<div style="font-size:11px;color:var(--muted);">${esc(r.venueName||"—")}</div></td>
+          <td>${esc(r.checkInTime)} <span class="badge b-slate">${r.distanceMeters??"?"}m</span></td>
+          <td><span class="badge ${r.status==="verified"?"b-ok":r.status==="flagged"?"b-err":"b-warn"}">${esc(r.status)}</span></td>
+          <td style="font-size:11.5px;">${esc(r.verifiedBy || "—")}</td>
+          ${canAct ? `<td style="white-space:nowrap;">
+            <button class="btn-ok btn-sm" onclick="setStudentStatus('${esc(r.id)}','verified')">Verify</button>
+            <button class="btn-err btn-sm" onclick="setStudentStatus('${esc(r.id)}','flagged')">Flag</button>
+          </td>` : ""}
+        </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No GPS check-ins for ${esc(d)}.</td></tr>`}
+      </tbody></table></div>`}
+    </div>
+  `;
+}
+window.setStudentStatus = async (docId, status) => {
+  try {
+    await setDoc(doc(db, "suresh_student_portal", "main", "student_attendance", docId), { status, verifiedBy: actorLabel(), verifiedAt: new Date().toISOString() }, { merge: true });
+    toast(`Marked ${status}.`);
+  } catch (err) { toast("Failed: " + err.message); }
+};
+window.bulkVerifyStudents = async (status) => {
+  const ids = [...document.querySelectorAll(".stu-chk:checked")].map(c => c.value);
+  if (!ids.length) { toast("Select at least one student."); return; }
+  const wb = writeBatch(db);
+  ids.forEach(id => wb.set(doc(db, "suresh_student_portal", "main", "student_attendance", id), { status, verifiedBy: actorLabel(), verifiedAt: new Date().toISOString() }, { merge: true }));
+  await wb.commit();
+  await logAudit(`Bulk ${status} GPS`, `${ids.length} students`, state.verifyDate);
+  toast(`Updated ${ids.length} student(s) to ${status}!`);
+};
+
+// ============================================================
+// STAFF SESSIONS (Auto-Fetch from Schedule + GPS vs Headcount + Staff Modify + Admin-Only Verify)
+// ============================================================
+function renderSessions() {
+  const sec = document.getElementById("sec-sessions");
+  const d = state.sessDate;
+  const locked = isDateLocked(d);
+  let dayScheds = state.schedules.filter(s => s.date === d);
+  if (!isAdminOrHead()) {
+    const uidStr = state.user.id;
+    // Show slots where user is Primary Incharge (can enter), Extra Incharge (can view), or Allotted Staff (can confirm/modify)
+    dayScheds = dayScheds.filter(s => s.primaryInchargeId === uidStr || s.staffId === uidStr || isUserInchargeForSchedule(s, uidStr));
+  }
+
+  const cards = dayScheds.map(s => {
+    const att = state.staffAttendance.find(a => a.scheduleId === s.id && !a.hidden);
+    const gpsVer = getGpsVerifiedCount(d, s.batchId);
+    const gpsTot = getGpsTotalCount(d, s.batchId);
+    const isMarker = isPrimaryAdmin() || (!locked && s.primaryInchargeId === state.user.id);
+    const isAssignedStaff = !isAdminOrHead() && att && (att.staffId === state.user.id || att.scheduledStaffId === state.user.id);
+    const canStaffAct = isAssignedStaff && !locked && att.verificationStatus !== "Verified";
+
+    let diffHtml = "";
+    if (att) {
+      const phys = att.studentCount !== "" && att.studentCount != null ? Number(att.studentCount) : null;
+      const diff = phys !== null ? phys - gpsVer : null;
+      const staffChanged = att.scheduledStaffId && att.staffId !== att.scheduledStaffId;
+      const timeChanged = att.startTime !== s.startTime || att.endTime !== s.endTime;
+      diffHtml = `<div class="diff-box ${att.staffAction==="Modified"?"warn":""}">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+          <b>Schedule vs Actual Happenings</b>
+          <span class="badge ${att.verificationStatus==="Verified"?"b-ok":att.staffAction==="Modified"?"b-info":"b-warn"}">
+            ${att.verificationStatus==="Verified" ? `✓ Verified by ${esc(att.verifiedBy||"Admin")}` :
+              att.staffAction==="Modified" ? "Modified by Staff — Pending Admin" :
+              att.staffAction==="Confirmed" ? "Staff Confirmed — Pending Admin" : "Pending Admin Verification"}
+          </span>
+        </div>
+        <div><b>Staff:</b> ${esc(s.staffName)} ${staffChanged?`→ <b style="color:var(--err);">Actual: ${esc(att.staffName)} (Substituted)</b>`:`<span style="color:var(--ok);">(As Scheduled)</span>`}</div>
+        <div><b>Timings:</b> ${esc(s.startTime)}–${esc(s.endTime)} ${timeChanged?`→ <b style="color:var(--warn);">Actual: ${esc(att.startTime)}–${esc(att.endTime)}</b>`:`<span style="color:var(--ok);">(As Scheduled)</span>`}</div>
+        <div><b>GPS vs Physical Headcount:</b> GPS Verified: <b>${gpsVer}</b> (Total: ${gpsTot}) | Physical Headcount: <b>${phys??"—"}</b> ${diff!==null?`| Variance: <b>${diff>0?"+":""}${diff}</b>`:""}</div>
+        <div><b>Work Covered:</b> ${esc(att.workDesc)} • <b>Entered By:</b> ${esc(att.markedBy)}</div>
+        ${att.staffAction==="Modified" ? `<div style="margin-top:5px;padding:6px 8px;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;color:#92400e;">
+          <b>★ Staff Modification (${esc(att.staffModifiedBy)}):</b> ${esc(att.staffModificationNote)}
+        </div>` : ""}
+      </div>`;
+    }
+
+    return `<div class="sched-card ${att?(att.verificationStatus==="Verified"?"done":att.staffAction==="Modified"?"mod":""):""}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+        <div>
+          <span class="badge b-info">${esc(s.activityType)}</span> <b style="font-size:14px;">${esc(s.batchName)}</b>
+          <span style="font-size:12px;color:var(--muted);">• Venue: ${esc(s.venueName||"—")}</span>
+          <div style="margin-top:4px;font-size:12.5px;">Scheduled: <b>${esc(s.staffName)}</b> • <b>${esc(s.startTime)}–${esc(s.endTime)}</b> • ${esc(s.topic)}</div>
+          <div style="font-size:11.5px;color:var(--muted);">★ Session Incharge: <b>${esc(s.primaryInchargeName)}</b> • Live GPS Verified: <b>${gpsVer}</b></div>
+        </div>
+        <div class="pill-row">
+          ${!att && isMarker ? `<button class="btn-accent btn-sm" onclick="openSessionModal('${esc(s.id)}','')">Auto-Fill & Enter</button>` : ""}
+          ${att && isMarker && (isPrimaryAdmin() || att.verificationStatus!=="Verified") ? `<button class="btn-outline btn-sm" onclick="openSessionModal('${esc(s.id)}','${esc(att.id)}')">Edit</button>` : ""}
+          ${canStaffAct ? `
+            <button class="btn-ok btn-sm" onclick="staffConfirmSession('${esc(att.id)}')">Confirm</button>
+            <button class="btn-warn btn-sm" onclick="openStaffModModal('${esc(att.id)}')">Modify Actuals</button>
+          ` : ""}
+          ${att && isPrimaryAdmin() && att.verificationStatus!=="Verified" ? `<button class="btn-ok btn-sm" onclick="adminVerifySession('${esc(att.id)}','Verified')">✓ Admin Verify</button>` : ""}
+          ${att && isPrimaryAdmin() && att.verificationStatus==="Verified" ? `<button class="btn-outline btn-sm" onclick="adminVerifySession('${esc(att.id)}','Pending Verification')">Unverify</button>` : ""}
+        </div>
+      </div>
+      ${diffHtml}
+    </div>`;
+  }).join("");
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div><span class="card-title">Staff Sessions & Schedule vs Actual Verification</span> <span class="badge ${locked?"b-err":"b-ok"}">${locked?"Day Locked (Read-Only)":"Open"}</span></div>
+        <div class="pill-row">
+          <button class="btn-outline btn-sm" onclick="state.sessDate='${shiftDate(d,-1)}';renderSessions();">Prev</button>
+          <input type="date" value="${d}" onchange="state.sessDate=this.value;renderSessions();" style="width:auto;padding:5px 8px;" />
+          <button class="btn-outline btn-sm" onclick="state.sessDate='${shiftDate(d,1)}';renderSessions();">Next</button>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+        Auto-fetched from the Schedule module alongside live GPS Verified student count. Allotted Primary Incharge marks attendance & physical headcount; Staff can confirm or modify actuals (visible to Incharge); <b>Only Primary Admin verifies.</b>
+      </p>
+      ${cards || `<p style="text-align:center;color:var(--muted);padding:18px;">No scheduled sessions visible for you on ${esc(d)}.</p>`}
+    </div>
+  `;
+}
+
+window.openSessionModal = (schedId, attId) => {
+  const s = state.schedules.find(x => x.id === schedId);
+  const a = attId ? state.staffAttendance.find(x => x.id === attId) : null;
+  if (!s) return;
+  const activeStaff = state.staff.filter(x => x.active !== false);
+  const sp = parse12(a?.startTime || s.startTime), ep = parse12(a?.endTime || s.endTime);
+  const gpsVer = getGpsVerifiedCount(state.sessDate, s.batchId);
+
+  openModal(`
+    <div class="card-head"><span class="card-title">${a?"Edit Staff Session":"Auto-Filled Staff Session from Schedule"}</span><button class="btn-outline btn-sm" onclick="closeModal()">Close</button></div>
+    <div class="diff-box" style="margin-bottom:10px;">
+      <b>${esc(s.batchName)}</b> • ${esc(s.venueName||"—")} • Scheduled: <b>${esc(s.staffName)}</b> (${esc(s.startTime)}–${esc(s.endTime)})
+    </div>
+    <form onsubmit="saveSession(event, '${esc(s.id)}', '${esc(a?.id||"")}')">
+      <div class="field"><label>Actual Staff (Change if substituted)</label>
+        <select id="ssStaff" required>${activeStaff.map(st => `<option value="${esc(st.id)}" ${st.id===(a?.staffId||s.staffId)?"selected":""}>${esc(st.name)} (${esc(st.id)})</option>`).join("")}</select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Actual Start</label><div class="time-row"><select id="ssSH">${hourOpts(sp.h)}</select><select id="ssSM">${minOpts(sp.m)}</select><select id="ssSAP">${apOpts(sp.ap)}</select></div></div>
+        <div class="field"><label>Actual End</label><div class="time-row"><select id="ssEH">${hourOpts(ep.h)}</select><select id="ssEM">${minOpts(ep.m)}</select><select id="ssEAP">${apOpts(ep.ap)}</select></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Live GPS Verified Count</label><input value="${gpsVer}" readonly style="background:#f1f5f9;font-weight:700;color:var(--ok);" /></div>
+        <div class="field"><label>Physical Student Headcount (4 digits)</label><input id="ssPhys" type="number" min="0" max="9999" value="${esc(a?.studentCount ?? "")}" required /></div>
+      </div>
+      <div class="field"><label>Topic / Work Covered (100 chars)</label><input id="ssWork" maxlength="100" value="${esc(a?.workDesc || s.topic || "")}" required /></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Save Session</button>
+      </div>
+    </form>
+  `);
+};
+
+window.saveSession = async (e, schedId, editId) => {
+  e.preventDefault();
+  const s = state.schedules.find(x => x.id === schedId);
+  const existing = editId ? state.staffAttendance.find(x => x.id === editId) : null;
+  const id = editId || uid("att");
+  const staffId = document.getElementById("ssStaff").value;
+  const stObj = state.staff.find(x => x.id === staffId);
+  const startTime = fmt12(document.getElementById("ssSH").value, document.getElementById("ssSM").value, document.getElementById("ssSAP").value);
+  const endTime = fmt12(document.getElementById("ssEH").value, document.getElementById("ssEM").value, document.getElementById("ssEAP").value);
+  const dur = calcDuration(startTime, endTime);
+  if (dur.mins <= 0) { toast("End time must be after Start time."); return; }
+  const gpsVer = getGpsVerifiedCount(state.sessDate, s.batchId);
+  const phys = Math.min(9999, Math.max(0, parseInt(document.getElementById("ssPhys").value, 10) || 0));
+
+  const rec = {
+    id, date: state.sessDate, scheduleId: s.id, batchId: s.batchId, batchName: s.batchName,
+    venueId: s.venueId, venueName: s.venueName, activityType: s.activityType, isNonClass: false,
+    scheduledStaffId: s.staffId, scheduledStaffName: s.staffName, scheduledStart: s.startTime, scheduledEnd: s.endTime, scheduledTopic: s.topic,
+    staffId, staffName: stObj?.name || staffId, startTime, endTime, durationMins: dur.mins, sessions: dur.sessions,
+    workDesc: document.getElementById("ssWork").value.trim(), gpsVerifiedCount: gpsVer, studentCount: phys, studentCountVariance: phys - gpsVer,
+    enteredByInchargeId: existing?.enteredByInchargeId || state.user.id,
+    enteredByInchargeName: existing?.enteredByInchargeName || state.user.name,
+    markedBy: existing?.markedBy || actorLabel(),
+    staffAction: existing?.staffAction || "None",
+    verificationStatus: isPrimaryAdmin() ? "Verified" : "Pending Verification",
+    verifiedBy: isPrimaryAdmin() ? actorLabel() : "",
+    verifiedAt: isPrimaryAdmin() ? new Date().toISOString() : "",
+    hidden: false, updatedAt: new Date().toISOString()
+  };
+  if (!editId) rec.createdAt = rec.updatedAt;
+  try {
+    await setDoc(doc(db, "suresh_attendance_app", "main", "attendance", id), rec, { merge: true });
+    await logAudit(editId?"Edit Staff Session":"Log Staff Session", `${rec.date} • ${rec.batchName}`, `${rec.staffName} | GPS:${gpsVer} Phys:${phys}`);
+    toast("Staff session saved & synced to Staff App!");
+    closeModal();
+  } catch (err) { toast("Save failed: " + err.message); }
+};
+
+window.staffConfirmSession = async (attId) => {
+  await setDoc(doc(db, "suresh_attendance_app", "main", "attendance", attId), { staffAction: "Confirmed", staffModifiedBy: actorLabel(), staffModifiedAt: new Date().toISOString() }, { merge: true });
+  await logAudit("Staff Confirmed Session", attId, "");
+  toast("Confirmed! Pending Admin verification.");
+};
+window.openStaffModModal = (attId) => {
+  const a = state.staffAttendance.find(x => x.id === attId);
+  if (!a) return;
+  const sp = parse12(a.startTime), ep = parse12(a.endTime);
+  const activeStaff = state.staff.filter(x => x.active !== false);
+  openModal(`
+    <div class="card-head"><span class="card-title">Modify Actual Staff Session</span><button class="btn-outline btn-sm" onclick="closeModal()">Close</button></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Modifications are highlighted for the entered Incharge (<b>${esc(a.markedBy)}</b>), Head, and Admin.</p>
+    <form onsubmit="saveStaffMod(event, '${esc(attId)}')">
+      <div class="field"><label>Actual Staff</label><select id="smStaff">${activeStaff.map(st=>`<option value="${esc(st.id)}" ${st.id===a.staffId?"selected":""}>${esc(st.name)} (${esc(st.id)})</option>`).join("")}</select></div>
+      <div class="grid-2">
+        <div class="field"><label>Actual Start</label><div class="time-row"><select id="smSH">${hourOpts(sp.h)}</select><select id="smSM">${minOpts(sp.m)}</select><select id="smSAP">${apOpts(sp.ap)}</select></div></div>
+        <div class="field"><label>Actual End</label><div class="time-row"><select id="smEH">${hourOpts(ep.h)}</select><select id="smEM">${minOpts(ep.m)}</select><select id="smEAP">${apOpts(ep.ap)}</select></div></div>
+      </div>
+      <div class="field"><label>Work Covered</label><input id="smWork" maxlength="100" value="${esc(a.workDesc||"")}" required /></div>
+      <div class="field"><label>Modification Note (Required)</label><input id="smNote" maxlength="100" placeholder="Reason for time/staff change" required /></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-warn">Submit Modification</button>
+      </div>
+    </form>
+  `);
+};
+window.saveStaffMod = async (e, attId) => {
+  e.preventDefault();
+  const a = state.staffAttendance.find(x => x.id === attId);
+  const staffId = document.getElementById("smStaff").value;
+  const stObj = state.staff.find(x => x.id === staffId);
+  const startTime = fmt12(document.getElementById("smSH").value, document.getElementById("smSM").value, document.getElementById("smSAP").value);
+  const endTime = fmt12(document.getElementById("smEH").value, document.getElementById("smEM").value, document.getElementById("smEAP").value);
+  const dur = calcDuration(startTime, endTime);
+  if (dur.mins <= 0) { toast("End time must be after Start time."); return; }
+  const note = document.getElementById("smNote").value.trim();
+  const prevSnap = a.prevActualSnapshot || { staffId: a.staffId, staffName: a.staffName, startTime: a.startTime, endTime: a.endTime, workDesc: a.workDesc };
+  await setDoc(doc(db, "suresh_attendance_app", "main", "attendance", attId), {
+    staffId, staffName: stObj?.name || staffId, startTime, endTime, durationMins: dur.mins, sessions: dur.sessions,
+    workDesc: document.getElementById("smWork").value.trim(), prevActualSnapshot: prevSnap,
+    staffAction: "Modified", staffModifiedBy: actorLabel(), staffModifiedAt: new Date().toISOString(),
+    staffModificationNote: note, verificationStatus: "Pending Verification", updatedAt: new Date().toISOString()
+  }, { merge: true });
+  await logAudit("Staff Modified Session", `${a.date} • ${a.batchName}`, note);
+  toast("Modification saved & visible to Incharge!");
+  closeModal();
+};
+window.adminVerifySession = async (attId, status) => {
+  if (!isPrimaryAdmin()) { toast("Only Primary Admin can verify."); return; }
+  await setDoc(doc(db, "suresh_attendance_app", "main", "attendance", attId), {
+    verificationStatus: status, verifiedBy: status==="Verified" ? actorLabel() : "", verifiedAt: status==="Verified" ? new Date().toISOString() : ""
+  }, { merge: true });
+  await logAudit(status==="Verified"?"Admin Verified Session":"Admin Unverified Session", attId, "");
+  toast(`Session ${status}!`);
+};
+
+// ============================================================
+// STUDENTS DIRECTORY (PII Protected + Zero-Trust Vault Auto-Sync)
+// ============================================================
+function renderStudents() {
+  const sec = document.getElementById("sec-students");
+  const canEdit = isPrimaryAdmin() || (isHead() && hasHeadPerm("editStudents"));
+  const q = state.stuSearch.toLowerCase();
+  const list = state.students.filter(s =>
+    (!state.stuFilterBatch || s.batchId === state.stuFilterBatch) &&
+    (!q || (s.name||"").toLowerCase().includes(q) || (s.mobile||"").includes(q) || (s.rollNo||"").toLowerCase().includes(q))
+  );
+  const unmasked = Date.now() < state.piiUnmaskedUntil;
+
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Student Directory (${list.length} / ${state.students.length})</span>
+        <div class="pill-row">
+          <button class="btn-outline btn-sm" onclick="toggleUnmaskPii()">${unmasked?"Mask PII Now":"Unmask PII (60s)"}</button>
+          ${canEdit ? `<button class="btn-primary btn-sm" onclick="openStudentModal('')">+ Add Student</button>
+          <button class="btn-outline btn-sm" onclick="downloadStudentTemplate()">Excel Template</button>
+          <label class="btn-accent btn-sm" style="margin:0;cursor:pointer;">Bulk Import .xlsx<input type="file" accept=".xlsx,.xls" onchange="importStudentsExcel(this)" style="display:none;" /></label>` : ""}
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <input placeholder="Search by Name, Mobile, or Roll No..." value="${esc(state.stuSearch)}" oninput="state.stuSearch=this.value;renderStudents();" />
+        <select onchange="state.stuFilterBatch=this.value;renderStudents();">
+          <option value="">All Batches</option>
+          ${state.batches.map(b => `<option value="${esc(b.id)}" ${state.stuFilterBatch===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Name & Roll</th><th>Mobile (Masked)</th><th>DOB</th><th>Batch</th><th>Status</th>${canEdit?"<th>Actions</th>":""}</tr></thead><tbody>
+        ${list.slice(0, 150).map(s => `<tr>
+          <td><b>${esc(s.name)}</b><div style="font-size:11px;color:var(--muted);">Roll: ${esc(s.rollNo||"—")} | Reg: ${esc(s.regNo||"—")}</div></td>
+          <td>${esc(maskMobile(s.mobile))}</td>
+          <td>${esc(maskDob(s.dob))}</td>
+          <td>${esc(s.batchName || state.batches.find(b=>b.id===s.batchId)?.name || "—")}</td>
+          <td><span class="badge ${s.status==="Inactive"?"b-err":"b-ok"}">${esc(s.status||"Active")}</span></td>
+          ${canEdit ? `<td style="white-space:nowrap;">
+            <button class="btn-outline btn-sm" onclick="openStudentModal('${esc(s.id)}')">Edit</button>
+            ${isPrimaryAdmin() ? `<button class="btn-err btn-sm" onclick="deleteStudent('${esc(s.id)}')">Del</button>` : ""}
+          </td>` : ""}
+        </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No students found.</td></tr>`}
+      </tbody></table></div>
+    </div>
+  `;
+}
+
+window.toggleUnmaskPii = () => {
+  if (Date.now() < state.piiUnmaskedUntil) state.piiUnmaskedUntil = 0;
+  else {
+    state.piiUnmaskedUntil = Date.now() + 60000;
+    setTimeout(() => { if (state.tab === "students") renderStudents(); }, 61000);
+  }
+  renderStudents();
+};
+
+window.openStudentModal = (id) => {
+  const s = id ? state.students.find(x => x.id === id) : null;
+  openModal(`
+    <div class="card-head"><span class="card-title">${s?"Edit Student":"Add Student"}</span><button class="btn-outline btn-sm" onclick="closeModal()">Close</button></div>
+    <form onsubmit="saveStudent(event, '${esc(id)}')">
+      <div class="grid-2">
+        <div class="field"><label>Full Name</label><input id="stName" value="${esc(s?.name||"")}" required /></div>
+        <div class="field"><label>10-Digit Mobile (Unique)</label><input id="stMob" maxlength="10" value="${esc(s?.mobile||"")}" required /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>DOB (DDMMYYYY)</label><input id="stDob" maxlength="8" value="${esc(s?.dob||"")}" placeholder="DDMMYYYY" required /></div>
+        <div class="field"><label>Batch</label><select id="stBatch" required>
+          <option value="">-- Select Batch --</option>
+          ${state.batches.map(b=>`<option value="${esc(b.id)}" ${b.id===s?.batchId?"selected":""}>${esc(b.name)}</option>`).join("")}
+        </select></div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>Roll No (Unique if set)</label><input id="stRoll" value="${esc(s?.rollNo||"")}" /></div>
+        <div class="field"><label>Reg No (Unique if set)</label><input id="stReg" value="${esc(s?.regNo||"")}" /></div>
+        <div class="field"><label>Status</label><select id="stStat"><option value="Active" ${s?.status!=="Inactive"?"selected":""}>Active</option><option value="Inactive" ${s?.status==="Inactive"?"selected":""}>Inactive</option></select></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Save & Sync Vault</button>
+      </div>
+    </form>
+  `);
+};
+
+window.saveStudent = async (e, editId) => {
+  e.preventDefault();
+  const mob = document.getElementById("stMob").value.trim().replace(/\D/g,"");
+  const dob = document.getElementById("stDob").value.trim().replace(/\D/g,"");
+  const roll = document.getElementById("stRoll").value.trim();
+  const reg = document.getElementById("stReg").value.trim();
+  if (mob.length !== 10 || dob.length !== 8) { toast("Mobile must be 10 digits & DOB 8 digits (DDMMYYYY)."); return; }
+  // Strict duplicate check
+  const dup = state.students.find(x => x.id !== editId && (x.mobile === mob || (roll && x.rollNo === roll) || (reg && x.regNo === reg)));
+  if (dup) { toast(`Duplicate found: Mobile/Roll/Reg already exists for ${dup.name}.`); return; }
+
+  const id = editId || uid("stu");
+  const batchId = document.getElementById("stBatch").value;
+  const bObj = state.batches.find(x => x.id === batchId);
+  const rec = {
+    id, name: document.getElementById("stName").value.trim(), mobile: mob, dob, rollNo: roll, regNo: reg,
+    batchId, batchName: bObj?.name || "", status: document.getElementById("stStat").value,
+    updatedAt: new Date().toISOString(), updatedBy: actorLabel()
+  };
+  if (!editId) rec.createdAt = rec.updatedAt;
+  try {
+    await setDoc(doc(db, "suresh_student_portal", "main", "students", id), rec, { merge: true });
+    const hash = await sha256Hex(`${mob}|${dob}`);
+    await setDoc(doc(db, "suresh_student_portal", "main", "student_vault", hash), {
+      hash, studentId: id, name: rec.name, rollNo: rec.rollNo, batchId: rec.batchId, batchName: rec.batchName, status: rec.status
+    });
+    await logAudit(editId?"Update Student":"Add Student", rec.name, `Batch: ${rec.batchName}`);
+    toast("Student saved & Login Vault synced!");
+    closeModal();
+  } catch (err) { toast("Save failed: " + err.message); }
+};
+
+window.deleteStudent = async (id) => {
+  if (!isPrimaryAdmin()) return;
+  const s = state.students.find(x => x.id === id);
+  if (!s || !confirm(`Permanently delete student ${s.name}?`)) return;
+  await deleteDoc(doc(db, "suresh_student_portal", "main", "students", id));
+  const hash = await sha256Hex(`${s.mobile}|${s.dob}`);
+  try { await deleteDoc(doc(db, "suresh_student_portal", "main", "student_vault", hash)); } catch(e){}
+  await logAudit("Delete Student", s.name, "");
+  toast("Student deleted.");
+};
+
+window.downloadStudentTemplate = () => {
+  const ws = XLSX.utils.json_to_sheet([{ Name: "Sample Student", Mobile: "9876543210", DOB_DDMMYYYY: "15082001", BatchName: state.batches[0]?.name || "IBPS PO Batch A", RollNo: "SB1001", RegNo: "REG1001" }]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Students");
+  XLSX.writeFile(wb, "Suresh_Students_Import_Template.xlsx");
+};
+
+window.importStudentsExcel = async (input) => {
+  const file = input.files?.[0];
+  if (!file) return;
+  const data = await file.arrayBuffer();
+  const wb = XLSX.read(data);
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+  let added = 0, skipped = 0;
+  const seenMob = new Set(state.students.map(s => s.mobile));
+  for (let i = 0; i < rows.length; i += 200) {
+    const batch = writeBatch(db);
+    for (const r of rows.slice(i, i + 200)) {
+      const name = String(r.Name || r.name || "").trim();
+      const mob = String(r.Mobile || r.mobile || "").replace(/\D/g, "");
+      const dob = String(r.DOB_DDMMYYYY || r.DOB || r.dob || "").replace(/\D/g, "").padStart(8, "0");
+      if (!name || mob.length !== 10 || dob.length !== 8 || seenMob.has(mob)) { skipped++; continue; }
+      seenMob.add(mob);
+      const bName = String(r.BatchName || r.Batch || "").trim();
+      const bObj = state.batches.find(b => b.name.toLowerCase() === bName.toLowerCase());
+      const id = uid("stu");
+      const rec = { id, name, mobile: mob, dob, rollNo: String(r.RollNo||"").trim(), regNo: String(r.RegNo||"").trim(), batchId: bObj?.id || "", batchName: bObj?.name || bName, status: "Active", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      batch.set(doc(db, "suresh_student_portal", "main", "students", id), rec);
+      const hash = await sha256Hex(`${mob}|${dob}`);
+      batch.set(doc(db, "suresh_student_portal", "main", "student_vault", hash), { hash, studentId: id, name, rollNo: rec.rollNo, batchId: rec.batchId, batchName: rec.batchName, status: "Active" });
+      added++;
+    }
+    await batch.commit();
+  }
+  await logAudit("Bulk Import Students", `${added} added, ${skipped} skipped`, file.name);
+  toast(`Imported ${added} student(s) & synced Vault (${skipped} skipped).`);
+  input.value = "";
+};
+
+// ============================================================
+// GLOBAL BATCHES & GPS VENUES
+// ============================================================
+function renderBatchesVenues() {
+  const sec = document.getElementById("sec-batches");
+  const venueOpts = `<option value="">-- Default Venue (Auto-fetched in Schedule) --</option>` + state.venues.map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join("");
+  sec.innerHTML = `
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Global Batches (${state.batches.length})</span>
+          <div class="pill-row">
+            <button class="btn-warn btn-sm" onclick="resetAllBatches()">Reset All</button>
+            ${isPrimaryAdmin() ? `<button class="btn-err btn-sm" onclick="deleteAllBatches()">Delete All</button>` : ""}
+          </div>
+        </div>
+        <form id="bForm" onsubmit="saveBatch(event)">
+          <input type="hidden" id="bId" value="" />
+          <div class="field"><label>Batch Name</label><input id="bName" required /></div>
+          <div class="grid-2">
+            <div class="field"><label>Category</label><select id="bCat"><option>Class Batch</option><option>Prelims Test Batch</option><option>Mains Test Batch</option><option>Super Batch</option></select></div>
+            <div class="field"><label>Default Allocated Venue</label><select id="bVen">${venueOpts}</select></div>
+          </div>
+          <button type="submit" class="btn-primary btn-sm">Save Batch</button>
+          <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('bForm').reset();document.getElementById('bId').value='';">Clear</button>
+        </form>
+        <div class="tbl-wrap" style="margin-top:12px;"><table><thead><tr><th>Batch</th><th>Default Venue</th><th>Actions</th></tr></thead><tbody>
+          ${state.batches.map(b => `<tr>
+            <td><b>${esc(b.name)}</b><div style="font-size:11px;color:var(--muted);">${esc(b.category)} • Resets: ${b.resetCount||0}</div></td>
+            <td>${esc(b.defaultVenueName || state.venues.find(v=>v.id===b.defaultVenueId)?.name || "—")}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline btn-sm" onclick="editBatch('${esc(b.id)}')">Edit</button>
+              <button class="btn-warn btn-sm" onclick="resetBatch('${esc(b.id)}')">Reset</button>
+              ${isPrimaryAdmin()?`<button class="btn-err btn-sm" onclick="deleteBatch('${esc(b.id)}')">Del</button>`:""}
+            </td>
+          </tr>`).join("")}
+        </tbody></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">GPS Venues (${state.venues.length})</span></div>
+        <form id="vForm" onsubmit="saveVenue(event)">
+          <input type="hidden" id="vId" value="" />
+          <div class="field"><label>Venue / Classroom Name</label><input id="vName" placeholder="e.g. Main Hall - Thoothukudi" required /></div>
+          <div class="grid-3">
+            <div class="field"><label>Latitude</label><input id="vLat" type="number" step="any" required /></div>
+            <div class="field"><label>Longitude</label><input id="vLng" type="number" step="any" required /></div>
+            <div class="field"><label>Radius (m)</label><input id="vRad" type="number" value="150" min="20" max="2000" required /></div>
+          </div>
+          <div class="pill-row">
+            <button type="button" class="btn-accent btn-sm" onclick="fillCurrentGps()">Use My Current GPS</button>
+            <button type="submit" class="btn-primary btn-sm">Save Venue</button>
+            <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('vForm').reset();document.getElementById('vId').value='';">Clear</button>
+          </div>
+        </form>
+        <div class="tbl-wrap" style="margin-top:12px;"><table><thead><tr><th>Venue</th><th>GPS & Radius</th><th>Actions</th></tr></thead><tbody>
+          ${state.venues.map(v => `<tr>
+            <td><b>${esc(v.name)}</b></td>
+            <td style="font-size:11.5px;">${Number(v.lat).toFixed(5)}, ${Number(v.lng).toFixed(5)} (${v.radiusMeters}m)</td>
+            <td style="white-space:nowrap;">
+              <button class="btn-outline btn-sm" onclick="editVenue('${esc(v.id)}')">Edit</button>
+              ${isPrimaryAdmin()?`<button class="btn-err btn-sm" onclick="deleteVenue('${esc(v.id)}')">Del</button>`:""}
+            </td>
+          </tr>`).join("")}
+        </tbody></table></div>
+      </div>
+    </div>
+  `;
+}
+
+window.editBatch = (id) => { const b = state.batches.find(x=>x.id===id); if(!b) return; document.getElementById("bId").value=b.id; document.getElementById("bName").value=b.name; document.getElementById("bCat").value=b.category||"Class Batch"; document.getElementById("bVen").value=b.defaultVenueId||""; };
+window.saveBatch = async (e) => {
+  e.preventDefault();
+  const editId = document.getElementById("bId").value;
+  const id = editId || uid("bat");
+  const vid = document.getElementById("bVen").value;
+  const vObj = state.venues.find(x => x.id === vid);
+  const rec = { id, name: document.getElementById("bName").value.trim(), category: document.getElementById("bCat").value, defaultVenueId: vid, defaultVenueName: vObj?.name || "", active: true, updatedAt: new Date().toISOString() };
+  if (!editId) { rec.createdAt = rec.updatedAt; rec.resetCount = 0; }
+  await setDoc(doc(db, "suresh_student_portal", "main", "batches", id), rec, { merge: true });
+  await logAudit(editId?"Update Batch":"Create Batch", rec.name, `Venue: ${rec.defaultVenueName||"None"}`);
+  toast("Batch saved & synced to Staff App!");
+  document.getElementById("bForm").reset(); document.getElementById("bId").value = "";
+};
+window.resetBatch = async (id) => {
+  const b = state.batches.find(x => x.id === id);
+  if (!b || !confirm(`Reset "${b.name}"?`)) return;
+  await setDoc(doc(db, "suresh_student_portal", "main", "batches", id), { resetCount: (b.resetCount||0)+1, lastResetAt: new Date().toISOString() }, { merge: true });
+  await logAudit("Reset Batch", b.name, ""); toast("Batch reset.");
+};
+window.deleteBatch = async (id) => {
+  const b = state.batches.find(x => x.id === id);
+  if (!b || !confirm(`Delete "${b.name}" from BOTH apps?`)) return;
+  await deleteDoc(doc(db, "suresh_student_portal", "main", "batches", id));
+  await logAudit("Delete Batch", b.name, ""); toast("Batch deleted.");
+};
+window.resetAllBatches = async () => {
+  if (!state.batches.length || !confirm(`Reset all ${state.batches.length} batches?`)) return;
+  const wb = writeBatch(db);
+  state.batches.forEach(b => wb.set(doc(db, "suresh_student_portal", "main", "batches", b.id), { resetCount: (b.resetCount||0)+1 }, { merge: true }));
+  await wb.commit(); toast("All batches reset.");
+};
+window.deleteAllBatches = async () => {
+  if (!isPrimaryAdmin() || prompt(`Type DELETE to remove all ${state.batches.length} batches:`) !== "DELETE") return;
+  const wb = writeBatch(db);
+  state.batches.forEach(b => wb.delete(doc(db, "suresh_student_portal", "main", "batches", b.id)));
+  await wb.commit(); toast("All batches deleted.");
+};
+window.fillCurrentGps = () => {
+  if (!navigator.geolocation) { toast("Geolocation unavailable."); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    document.getElementById("vLat").value = pos.coords.latitude.toFixed(6);
+    document.getElementById("vLng").value = pos.coords.longitude.toFixed(6);
+    toast("GPS coordinates captured!");
+  }, err => toast("GPS error: " + err.message), { enableHighAccuracy: true });
+};
+window.editVenue = (id) => { const v = state.venues.find(x=>x.id===id); if(!v) return; document.getElementById("vId").value=v.id; document.getElementById("vName").value=v.name; document.getElementById("vLat").value=v.lat; document.getElementById("vLng").value=v.lng; document.getElementById("vRad").value=v.radiusMeters||150; };
+window.saveVenue = async (e) => {
+  e.preventDefault();
+  const editId = document.getElementById("vId").value;
+  const id = editId || uid("ven");
+  const rec = { id, name: document.getElementById("vName").value.trim(), lat: parseFloat(document.getElementById("vLat").value), lng: parseFloat(document.getElementById("vLng").value), radiusMeters: parseInt(document.getElementById("vRad").value, 10) || 150, active: true, updatedAt: new Date().toISOString() };
+  await setDoc(doc(db, "suresh_student_portal", "main", "venues", id), rec, { merge: true });
+  await logAudit(editId?"Update Venue":"Create Venue", rec.name, `${rec.lat},${rec.lng}`);
+  toast("Venue saved!");
+  document.getElementById("vForm").reset(); document.getElementById("vId").value = "";
+};
+window.deleteVenue = async (id) => {
+  const v = state.venues.find(x => x.id === id);
+  if (!v || !confirm(`Delete venue "${v.name}"?`)) return;
+  await deleteDoc(doc(db, "suresh_student_portal", "main", "venues", id));
+  await logAudit("Delete Venue", v.name, ""); toast("Venue deleted.");
+};
+
+// ============================================================
+// IBPS EXAM & ELIGIBILITY TRACKER
+// ============================================================
+function renderIbps() {
+  const sec = document.getElementById("sec-ibps");
+  const canEdit = isPrimaryAdmin() || (isHead() && hasHeadPerm("manageIbps"));
+  sec.innerHTML = `
+    ${canEdit ? `<div class="card">
+      <div class="card-head"><span class="card-title">Add IBPS / Banking Exam Record</span></div>
+      <form id="ibpsForm" onsubmit="saveIbps(event)">
+        <div class="grid-3">
+          <div class="field"><label>Student</label><select id="ibStu" required>
+            <option value="">-- Select Student --</option>
+            ${state.students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.batchName||"—")})</option>`).join("")}
+          </select></div>
+          <div class="field"><label>Exam Name</label><input id="ibExam" placeholder="e.g. IBPS PO 2026 / SBI Clerk" required /></div>
+          <div class="field"><label>Stage</label><select id="ibStage"><option>Prelims</option><option>Mains</option><option>Interview</option><option>Final Selection</option></select></div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><label>Exam Date</label><input id="ibDate" type="date" value="${todayStr()}" /></div>
+          <div class="field"><label>Result Status</label><select id="ibRes"><option>Appearing</option><option>Cleared</option><option>Not Cleared</option><option>Selected</option></select></div>
+          <div class="field"><label>Roll / Hall Ticket No</label><input id="ibRoll" /></div>
+        </div>
+        <button type="submit" class="btn-primary btn-sm">Save Record</button>
+      </form>
+    </div>` : ""}
+    <div class="card">
+      <div class="card-head"><span class="card-title">IBPS & Exam Tracker (${state.ibps.length})</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Student</th><th>Batch</th><th>Exam & Stage</th><th>Date</th><th>Roll No</th><th>Result</th>${isPrimaryAdmin()?"<th>Del</th>":""}</tr></thead><tbody>
+        ${state.ibps.map(x => `<tr>
+          <td><b>${esc(x.studentName)}</b></td><td>${esc(x.batchName||"—")}</td>
+          <td>${esc(x.examName)} <span class="badge b-info">${esc(x.stage)}</span></td>
+          <td>${esc(x.examDate||"—")}</td><td>${esc(x.rollNo||"—")}</td>
+          <td><span class="badge ${x.resultStatus==="Cleared"||x.resultStatus==="Selected"?"b-ok":x.resultStatus==="Not Cleared"?"b-err":"b-warn"}">${esc(x.resultStatus)}</span></td>
+          ${isPrimaryAdmin()?`<td><button class="btn-err btn-sm" onclick="deleteIbps('${esc(x.id)}')">Del</button></td>`:""}
+        </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No exam records yet.</td></tr>`}
+      </tbody></table></div>
+    </div>
+  `;
+}
+window.saveIbps = async (e) => {
+  e.preventDefault();
+  const stuId = document.getElementById("ibStu").value;
+  const s = state.students.find(x => x.id === stuId);
+  const id = uid("ibps");
+  const rec = {
+    id, studentId: stuId, studentName: s?.name || "", batchName: s?.batchName || "",
+    examName: document.getElementById("ibExam").value.trim(), stage: document.getElementById("ibStage").value,
+    examDate: document.getElementById("ibDate").value, resultStatus: document.getElementById("ibRes").value,
+    rollNo: document.getElementById("ibRoll").value.trim(), createdAt: new Date().toISOString(), updatedBy: actorLabel()
+  };
+  await setDoc(doc(db, "suresh_student_portal", "main", "ibps_records", id), rec);
+  await logAudit("Add IBPS Record", rec.studentName, `${rec.examName} (${rec.stage})`);
+  toast("Exam record saved!"); document.getElementById("ibpsForm").reset();
+};
+window.deleteIbps = async (id) => {
+  if (!isPrimaryAdmin() || !confirm("Delete this IBPS record?")) return;
+  await deleteDoc(doc(db, "suresh_student_portal", "main", "ibps_records", id));
+  toast("Deleted.");
+};
+
+// ============================================================
+// MODULAR REPORTS CENTER (Selective Single-Dataset Menu)
+// ============================================================
+const PORTAL_REPORTS = [
+  { id: "student_att", title: "Student GPS Attendance Log", desc: "Individual GPS check-ins, venue distance, verification status & verifier details." },
+  { id: "batch_headcount", title: "Batch GPS vs Physical Headcount", desc: "Batch-wise GPS verified count compared against physical headcount & variance." },
+  { id: "sched_vs_actual", title: "Schedule vs Actual Staff Sessions", desc: "Planned schedules matched with actual faculty, timings, substitutions & admin verification." },
+  { id: "staff_sessions", title: "Staff Sessions Verification Log", desc: "All class sessions logged by incharges with staff modification notes & verification status." },
+  { id: "student_dir", title: "Student Directory Export", desc: "Student roster filtered by batch (Admin / permitted Head only)." },
+  { id: "ibps_export", title: "IBPS & Exam Records Export", desc: "Exam stages, hall ticket numbers & selection statuses." },
+  { id: "audit_export", title: "Portal Audit Log Export", desc: "Activity audit log with exact Admin/Head email or Staff ID actor." }
+];
+
+function getReportDateBounds() {
+  if (state.reportMode === "daily") return { from: state.reportFrom, to: state.reportFrom };
+  if (state.reportMode === "weekly") return { from: state.reportFrom, to: shiftDate(state.reportFrom, 6) };
+  if (state.reportMode === "monthly") {
+    const [y, m] = state.reportMonth.split("-").map(Number);
+    const last = new Date(y, m, 0).getDate();
+    return { from: `${state.reportMonth}-01`, to: `${state.reportMonth}-${String(last).padStart(2,"0")}` };
+  }
+  return { from: state.reportFrom, to: state.reportTo >= state.reportFrom ? state.reportTo : state.reportFrom };
+}
+
+function buildPortalReportRows() {
+  const { from, to } = getReportDateBounds();
+  const inR = d => d && d >= from && d <= to;
+  const fB = state.reportBatch;
+
+  if (state.selectedReport === "student_att") {
+    return state.studentAttendance.filter(r => inR(r.date) && (!fB || r.batchId === fB)).map(r => ({
+      Date: r.date, Student: r.studentName, "Roll No": r.rollNo, Batch: r.batchName, Venue: r.venueName,
+      "Check-In Time": r.checkInTime, "Distance (m)": r.distanceMeters, Status: r.status, "Verified By": r.verifiedBy || ""
+    }));
+  }
+  if (state.selectedReport === "batch_headcount") {
+    const pairs = new Set();
+    state.schedules.filter(s => inR(s.date) && s.batchId && (!fB || s.batchId === fB)).forEach(s => pairs.add(`${s.date}__${s.batchId}`));
+    state.studentAttendance.filter(r => inR(r.date) && r.batchId && (!fB || r.batchId === fB)).forEach(r => pairs.add(`${r.date}__${r.batchId}`));
+    return [...pairs].sort().map(key => {
+      const [dt, bid] = key.split("__");
+      const b = state.batches.find(x => x.id === bid);
+      const gpsV = getGpsVerifiedCount(dt, bid), gpsT = getGpsTotalCount(dt, bid);
+      const sess = state.staffAttendance.find(a => a.date === dt && a.batchId === bid && a.studentCount !== "" && a.studentCount != null);
+      const phys = sess ? Number(sess.studentCount) : "";
+      const enrolled = state.students.filter(s => s.batchId === bid && s.status !== "Inactive").length;
+      return { Date: dt, Batch: b?.name || bid, Enrolled: enrolled, "GPS Total": gpsT, "GPS Verified": gpsV, "Physical Headcount": phys, Variance: phys !== "" ? phys - gpsV : "", "Entered By": sess?.markedBy || "" };
+    });
+  }
+  if (state.selectedReport === "sched_vs_actual") {
+    return state.schedules.filter(s => inR(s.date) && (!fB || s.batchId === fB)).map(s => {
+      const a = state.staffAttendance.find(x => x.scheduleId === s.id && !x.hidden);
+      return {
+        Date: s.date, Batch: s.batchName, Venue: s.venueName, Activity: s.activityType, Topic: s.topic,
+        "Scheduled Staff": s.staffName, "Scheduled Time": `${s.startTime}-${s.endTime}`, "Primary Incharge": s.primaryInchargeName,
+        "Actual Staff": a ? a.staffName : "NOT MARKED", "Substituted?": a && a.staffId !== s.staffId ? "YES" : "No",
+        "Actual Time": a ? `${a.startTime}-${a.endTime}` : "—", "GPS Verified": getGpsVerifiedCount(s.date, s.batchId),
+        "Physical Count": a ? (a.studentCount ?? "") : "", "Staff Mod": a?.staffModificationNote || a?.staffAction || "—",
+        "Admin Verification": a ? a.verificationStatus : "Pending", "Verified By": a?.verifiedBy || ""
+      };
+    });
+  }
+  if (state.selectedReport === "staff_sessions") {
+    return state.staffAttendance.filter(a => !a.hidden && inR(a.date) && (!fB || a.batchId === fB)).map(a => ({
+      Date: a.date, Batch: a.batchName || "Non-Class", Staff: a.staffName, "Staff ID": a.staffId,
+      Timings: `${a.startTime}-${a.endTime}`, Sessions: a.sessions, Work: a.workDesc,
+      "GPS Count": a.gpsVerifiedCount ?? "", "Physical Count": a.studentCount ?? "", "Entered By": a.markedBy,
+      "Staff Action": a.staffAction || "None", "Mod Note": a.staffModificationNote || "", Status: a.verificationStatus, "Verified By": a.verifiedBy || ""
+    }));
+  }
+  if (state.selectedReport === "student_dir") {
+    return state.students.filter(s => !fB || s.batchId === fB).map(s => ({
+      Name: s.name, Mobile: s.mobile, DOB: s.dob, "Roll No": s.rollNo, "Reg No": s.regNo, Batch: s.batchName, Status: s.status
+    }));
+  }
+  if (state.selectedReport === "ibps_export") {
+    return state.ibps.filter(x => !x.examDate || inR(x.examDate)).map(x => ({
+      Student: x.studentName, Batch: x.batchName, Exam: x.examName, Stage: x.stage, Date: x.examDate, "Roll No": x.rollNo, Result: x.resultStatus
+    }));
+  }
+  return state.audit.filter(x => inR(x.date || (x.ts||"").slice(0,10))).map(x => ({
+    Timestamp: x.ts, Date: x.date, Actor: x.actor, Role: x.actorRole, Action: x.action, Target: x.target, Details: x.details
+  }));
+}
+
+function renderReports() {
+  const sec = document.getElementById("sec-reports");
+  const { from, to } = getReportDateBounds();
+  const rows = buildPortalReportRows();
+  const cols = rows.length ? Object.keys(rows[0]) : [];
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head"><span class="card-title">Step 1: Choose Specific Dataset Report</span></div>
+      <div class="report-menu">
+        ${PORTAL_REPORTS.map(r => `<div class="report-opt ${state.selectedReport===r.id?"active":""}" onclick="state.selectedReport='${r.id}';renderReports();">
+          <h4>${esc(r.title)}</h4><p>${esc(r.desc)}</p>
+        </div>`).join("")}
+      </div>
+      <div class="card-head"><span class="card-title">Step 2: Choose Date Period (Daily / Weekly / Monthly / Custom)</span></div>
+      <div class="pill-row" style="margin-bottom:10px;">
+        ${[["daily","Daily"],["weekly","Weekly (7 Days)"],["monthly","Monthly"],["range","Custom From → To"]].map(([m,l]) =>
+          `<button class="${state.reportMode===m?"btn-primary":"btn-outline"} btn-sm" onclick="state.reportMode='${m}';renderReports();">${l}</button>`
+        ).join("")}
+      </div>
+      <div class="grid-3">
+        ${state.reportMode==="monthly" ? `<div class="field"><label>Month</label><input type="month" value="${state.reportMonth}" onchange="state.reportMonth=this.value;renderReports();" /></div>`
+          : state.reportMode==="range" ? `<div class="field"><label>From Date</label><input type="date" value="${state.reportFrom}" onchange="state.reportFrom=this.value;renderReports();" /></div><div class="field"><label>To Date</label><input type="date" value="${state.reportTo}" onchange="state.reportTo=this.value;renderReports();" /></div>`
+          : `<div class="field"><label>${state.reportMode==="weekly"?"Week Starting":"Date"}</label><input type="date" value="${state.reportFrom}" onchange="state.reportFrom=this.value;renderReports();" /></div>`}
+        <div class="field"><label>Filter Batch (Optional)</label><select onchange="state.reportBatch=this.value;renderReports();">
+          <option value="">All Batches</option>
+          ${state.batches.map(b=>`<option value="${esc(b.id)}" ${state.reportBatch===b.id?"selected":""}>${esc(b.name)}</option>`).join("")}
+        </select></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid #e2e8f0;">
+        <div>Range: <b>${esc(from)}</b> to <b>${esc(to)}</b> • Matching Rows: <b>${rows.length}</b></div>
+        <button class="btn-ok" onclick="downloadPortalReport()" ${rows.length?"":"disabled"}>Download Single-Sheet Excel (.xlsx)</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-title">Preview (First ${Math.min(12, rows.length)} of ${rows.length})</span></div>
+      ${rows.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
+        ${rows.slice(0,12).map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}
+      </tbody></table></div>` : `<p style="color:var(--muted);text-align:center;padding:16px;">No matching data in selected range.</p>`}
+    </div>
+  `;
+}
+window.downloadPortalReport = () => {
+  const rows = buildPortalReportRows();
+  if (!rows.length) return;
+  const { from, to } = getReportDateBounds();
+  const meta = PORTAL_REPORTS.find(r => r.id === state.selectedReport);
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, (meta?.title||"Report").slice(0,31));
+  const fname = `SureshPortal_${state.selectedReport}_${from}_to_${to}.xlsx`;
+  XLSX.writeFile(wb, fname);
+  logAudit("Download Report", meta?.title || state.selectedReport, `${from} to ${to} (${rows.length} rows)`);
+  toast(`Downloaded ${fname}`);
+};
+
+// ============================================================
+// PERMANENT AUDIT LOG (PRIMARY ADMIN-ONLY DELETE)
+// ============================================================
+function renderAudit() {
+  const sec = document.getElementById("sec-audit");
+  sec.innerHTML = `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <span class="card-title">Permanent Audit Log (${state.audit.length})</span>
+          <div style="font-size:11.5px;color:var(--muted);">${isPrimaryAdmin()?"Primary Admin has exclusive authority to delete audit entries.":"Read-only — only Primary Admin can delete audit logs."}</div>
+        </div>
+        ${isPrimaryAdmin() ? `<div class="pill-row">
+          <button class="btn-warn btn-sm" onclick="openBulkAuditDel()">Delete By Date Range</button>
+          <button class="btn-err btn-sm" onclick="purgeAllAudit()">Purge All Logs</button>
+        </div>` : ""}
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Target</th><th>Details</th>${isPrimaryAdmin()?"<th>Admin</th>":""}</tr></thead><tbody>
+        ${state.audit.slice(0,200).map(x => `<tr>
+          <td style="white-space:nowrap;font-size:11.5px;">${esc((x.ts||"").replace("T"," ").slice(0,19))}</td>
+          <td><b>${esc(x.actor)}</b><div style="font-size:10.5px;color:var(--muted);">${esc(x.actorRole)}</div></td>
+          <td><span class="badge b-slate">${esc(x.action)}</span></td>
+          <td>${esc(x.target)}</td><td style="font-size:12px;">${esc(x.details)}</td>
+          ${isPrimaryAdmin()?`<td><button class="btn-err btn-sm" onclick="delAudit('${esc(x.id)}')">Del</button></td>`:""}
+        </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No audit logs yet.</td></tr>`}
+      </tbody></table></div>
+    </div>
+  `;
+}
+window.delAudit = async (id) => {
+  if (!isPrimaryAdmin() || !confirm("Delete this audit entry?")) return;
+  try { await deleteDoc(doc(db, "suresh_student_portal", "main", "audit_logs", id)); toast("Deleted."); }
+  catch (err) { toast("Blocked by Firestore Rules (verify Primary Admin email): " + err.message); }
+};
+window.openBulkAuditDel = () => {
+  if (!isPrimaryAdmin()) return;
+  openModal(`
+    <div class="card-head"><span class="card-title">Delete Portal Audit Logs by Date Range</span><button class="btn-outline btn-sm" onclick="closeModal()">Close</button></div>
+    <div class="grid-2">
+      <div class="field"><label>From</label><input id="adF" type="date" value="${shiftDate(todayStr(),-30)}" /></div>
+      <div class="field"><label>To</label><input id="adT" type="date" value="${todayStr()}" /></div>
+    </div>
+    <button class="btn-err" onclick="execBulkAuditDel()">Delete Matching Logs</button>
+  `);
+};
+window.execBulkAuditDel = async () => {
+  const f = document.getElementById("adF").value, t = document.getElementById("adT").value;
+  const list = state.audit.filter(x => { const d = x.date || (x.ts||"").slice(0,10); return d >= f && d <= t; });
+  if (!list.length) { toast("No matching logs."); return; }
+  if (prompt(`Type DELETE to remove ${list.length} log(s):`) !== "DELETE") return;
+  try {
+    for (let i=0; i<list.length; i+=400) {
+      const wb = writeBatch(db);
+      list.slice(i,i+400).forEach(x => wb.delete(doc(db, "suresh_student_portal", "main", "audit_logs", x.id)));
+      await wb.commit();
+    }
+    toast(`Deleted ${list.length} audit logs.`); closeModal();
+  } catch (err) { toast("Delete failed (check Firestore Rules): " + err.message); }
+};
+window.purgeAllAudit = async () => {
+  if (!isPrimaryAdmin() || !state.audit.length) return;
+  if (prompt(`Type DELETE ALL to purge all ${state.audit.length} portal audit logs:`) !== "DELETE ALL") return;
+  try {
+    for (let i=0; i<state.audit.length; i+=400) {
+      const wb = writeBatch(db);
+      state.audit.slice(i,i+400).forEach(x => wb.delete(doc(db, "suresh_student_portal", "main", "audit_logs", x.id)));
+      await wb.commit();
+    }
+    toast("All portal audit logs purged.");
+  } catch (err) { toast("Purge failed: " + err.message); }
+};
+
+// ============================================================
+// SETTINGS (Branding Logo + Head Access Control + Vault Sync + Demo Toggle)
+// ============================================================
+function renderSettings() {
+  const sec = document.getElementById("sec-settings");
+  const ha = state.headAccess, sp = ha.perms.studentPortal, stp = ha.perms.staffApp;
+  const pItem = (appK, k, lbl, chk) => `<label class="perm-item"><span>${esc(lbl)}</span><input type="checkbox" data-app="${appK}" data-key="${k}" ${chk?"checked":""} /></label>`;
+
+  sec.innerHTML = `
+    ${isPrimaryAdmin() ? `
+    <div class="card">
+      <div class="card-head"><span class="card-title">Branding & Custom Logo (Synced Across Both Apps)</span></div>
+      <div class="grid-2">
+        <div class="field"><label>Portal Title</label><input id="brTitle" value="${esc(state.branding.instituteName)}" /></div>
+        <div class="field"><label>Upload Custom Logo (PNG/JPG/WebP — auto-compressed)</label><input type="file" accept="image/*" onchange="uploadBrandLogo(this)" /></div>
+      </div>
+      <div class="pill-row">
+        <button class="btn-primary btn-sm" onclick="saveBrandingTitle()">Save Title</button>
+        <button class="btn-outline btn-sm" onclick="resetBrandLogo()">Reset to Default Logo</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Head Access Control (Controls Both Apps)</span></div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Head signs in via the same Admin login form using their separate Firebase Auth email. Final Staff Attendance Verification & Audit Log Deletion remain strictly Primary Admin Only.</p>
+      <form onsubmit="saveHeadAccess(event)">
+        <div class="grid-2">
+          <div class="field"><label>Primary Admin Email</label><input id="haPrimary" type="email" value="${esc(ha.primaryAdminEmail || state.user.email)}" required /></div>
+          <div class="field"><label>Head Email (Firebase Authentication User)</label><input id="haHead" type="email" value="${esc(ha.headEmail||"")}" placeholder="e.g. head@sureshbanking.com" /></div>
+        </div>
+        <div style="font-weight:700;font-size:12.5px;margin:8px 0 6px;">Student & Staff Portal Permissions for Head:</div>
+        <div class="perm-grid">
+          ${pItem("studentPortal","viewDashboard","View Daily Dashboard",sp.viewDashboard)}
+          ${pItem("studentPortal","manageSchedules","Create / Edit Schedules",sp.manageSchedules)}
+          ${pItem("studentPortal","verifyAttendance","Verify Student GPS Attendance",sp.verifyAttendance)}
+          ${pItem("studentPortal","manageBatchesVenues","Manage Batches & Venues",sp.manageBatchesVenues)}
+          ${pItem("studentPortal","viewStudents","View Student Directory",sp.viewStudents)}
+          ${pItem("studentPortal","editStudents","Add / Edit / Import Students",sp.editStudents)}
+          ${pItem("studentPortal","viewIbps","View IBPS Exams",sp.viewIbps)}
+          ${pItem("studentPortal","manageIbps","Edit IBPS Exams",sp.manageIbps)}
+          ${pItem("studentPortal","viewReports","Download Reports",sp.viewReports)}
+          ${pItem("studentPortal","viewAudit","View Audit Log (Read-Only)",sp.viewAudit)}
+        </div>
+        <div style="font-weight:700;font-size:12.5px;margin:10px 0 6px;">Staff Attendance App Permissions for Head:</div>
+        <div class="perm-grid">
+          ${pItem("staffApp","viewDashboard","View Daily Dashboard",stp.viewDashboard)}
+          ${pItem("staffApp","manageSchedules","Create / Edit Schedules",stp.manageSchedules)}
+          ${pItem("staffApp","viewAttendance","View Staff Attendance",stp.viewAttendance)}
+          ${pItem("staffApp","editAttendance","Edit Staff Attendance",stp.editAttendance)}
+          ${pItem("staffApp","lockDates","Lock / Unlock Dates",stp.lockDates)}
+          ${pItem("staffApp","manageStaff","Manage Staff Registry",stp.manageStaff)}
+          ${pItem("staffApp","manageBatches","Manage Global Batches",stp.manageBatches)}
+          ${pItem("staffApp","viewReports","Download Reports",stp.viewReports)}
+          ${pItem("staffApp","viewAudit","View Audit Log (Read-Only)",stp.viewAudit)}
+        </div>
+        <div style="margin-top:12px;"><button type="submit" class="btn-primary">Save Head Access Control</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Security, Student Vault & Login Screen Controls</span></div>
+      <div class="pill-row" style="margin-bottom:12px;">
+        <button class="btn-ok" onclick="syncAllStudentVault()">Sync Student Login Vault (${state.students.length} Students)</button>
+        <label class="perm-item" style="margin:0;gap:12px;">
+          <span>Show "Quick-Fill Demo Student" Button on Login Page</span>
+          <input type="checkbox" ${state.portalSettings.showStudentDemo?"checked":""} onchange="toggleStudentDemo(this.checked)" />
+        </label>
+      </div>
+    </div>` : ""}
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Change My Password (${esc(state.user.email)})</span></div>
+      <form onsubmit="changeMyPassword(event)">
+        <div class="grid-2">
+          <div class="field"><label>Current Password</label><input id="pwCur" type="password" required /></div>
+          <div class="field"><label>New Password (min 6 chars)</label><input id="pwNew" type="password" minlength="6" required /></div>
+        </div>
+        <button type="submit" class="btn-accent">Update Password</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Backup & Diagnostics</span></div>
+      <div class="pill-row">
+        <button class="btn-outline" onclick="exportBackup()">Download JSON Backup</button>
+        <button class="btn-outline" onclick="openDiagnostics()">Firestore Connection Diagnostics</button>
+      </div>
+    </div>
+  `;
+}
+
+window.uploadBrandLogo = (input) => {
+  const file = input.files?.[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = async () => {
+      const sc = Math.min(1, 240 / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      const dataUrl = cv.toDataURL("image/webp", 0.85);
+      await setDoc(doc(db, "suresh_student_portal", "main", "config", "branding"), { logoDataUrl: dataUrl, updatedAt: new Date().toISOString(), updatedBy: actorLabel() }, { merge: true });
+      await logAudit("Update Logo", "Branding", "Uploaded custom logo");
+      toast("Logo updated across both apps!");
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(file);
+};
+window.saveBrandingTitle = async () => {
+  await setDoc(doc(db, "suresh_student_portal", "main", "config", "branding"), { instituteName: document.getElementById("brTitle").value.trim() || "SURESH' BANKING PORTAL", updatedAt: new Date().toISOString() }, { merge: true });
+  toast("Title saved!");
+};
+window.resetBrandLogo = async () => {
+  await setDoc(doc(db, "suresh_student_portal", "main", "config", "branding"), { logoDataUrl: "", updatedAt: new Date().toISOString() }, { merge: true });
+  toast("Logo reset to default.");
+};
+window.saveHeadAccess = async (e) => {
+  e.preventDefault();
+  if (!isPrimaryAdmin()) return;
+  const next = mergeHeadAccess(state.headAccess);
+  next.primaryAdminEmail = document.getElementById("haPrimary").value.trim().toLowerCase();
+  next.headEmail = document.getElementById("haHead").value.trim().toLowerCase();
+  document.querySelectorAll('#sec-settings input[data-app]').forEach(cb => { next.perms[cb.dataset.app][cb.dataset.key] = cb.checked; });
+  await setDoc(doc(db, "suresh_student_portal", "main", "config", "head_access"), { ...next, updatedAt: new Date().toISOString(), updatedBy: actorLabel() });
+  await logAudit("Update Head Access Control", next.headEmail || "None", "Updated permissions");
+  toast("Head Access Control saved & synced!");
+};
+window.syncAllStudentVault = async () => {
+  if (!isPrimaryAdmin()) return;
+  toast(`Syncing ${state.students.length} students to Login Vault...`);
+  for (let i=0; i<state.students.length; i+=300) {
+    const wb = writeBatch(db);
+    for (const s of state.students.slice(i, i+300)) {
+      if (!s.mobile || !s.dob) continue;
+      const hash = await sha256Hex(`${s.mobile}|${s.dob}`);
+      wb.set(doc(db, "suresh_student_portal", "main", "student_vault", hash), {
+        hash, studentId: s.id, name: s.name, rollNo: s.rollNo || "", batchId: s.batchId || "", batchName: s.batchName || "", status: s.status || "Active"
+      });
+    }
+    await wb.commit();
+  }
+  await logAudit("Sync Student Vault", `${state.students.length} students`, "");
+  toast("Student Login Vault fully synced!");
+};
+window.toggleStudentDemo = async (val) => {
+  await setDoc(doc(db, "suresh_student_portal", "main", "config", "portal_settings"), { showStudentDemo: !!val, updatedAt: new Date().toISOString() }, { merge: true });
+  toast(`Student Demo button ${val ? "ENABLED" : "HIDDEN"}.`);
+};
+window.changeMyPassword = async (e) => {
+  e.preventDefault();
+  const u = auth.currentUser; if (!u) return;
+  try {
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, document.getElementById("pwCur").value));
+    await updatePassword(u, document.getElementById("pwNew").value);
+    toast("Password updated!"); document.getElementById("pwCur").value=""; document.getElementById("pwNew").value="";
+  } catch (err) { toast("Failed: " + err.message); }
+};
+window.exportBackup = () => {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), batches: state.batches, venues: state.venues, schedules: state.schedules, students: state.students, studentAttendance: state.studentAttendance, ibps: state.ibps, audit: state.audit }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `SureshPortalBackup_${todayStr()}.json`; a.click();
+  toast("JSON Backup downloaded!");
+};
+
+window.openModal = (html) => { document.getElementById("modalBody").innerHTML = html; document.getElementById("modalBg").classList.remove("hidden"); };
+window.closeModal = () => { document.getElementById("modalBg").classList.add("hidden"); };
+window.state = state;
+window.renderDashboard = renderDashboard;
+window.renderSchedule = renderSchedule;
+window.renderVerify = renderVerify;
+window.renderSessions = renderSessions;
+window.renderStudents = renderStudents;
+window.renderReports = renderReports;
+
+// ---------- Boot ----------
+loadCache();
+applyBranding();
+startPublicListeners();
+
+onAuthStateChanged(auth, (fbUser) => {
+  if (fbUser) {
+    const role = resolveFirebaseEmailRole(fbUser.email);
+    enterApp({ role, id: fbUser.email, name: role === "Head" ? "Head" : "Admin", email: fbUser.email });
+  } else {
+    const saved = localStorage.getItem(SESSION_KEY);
+    if (saved) { try { enterApp(JSON.parse(saved)); } catch(e){} }
+  }
+});
+</script>
+</body>
+</html>
