@@ -1695,7 +1695,7 @@
     function updateSyncPillUI() {
       const cfgMap = {
         synced: { cls: 'bg-emerald-50 text-brandEmerald border-emerald-200', dot: 'bg-brandEmerald', label: 'Cloud Synced', detail: lastSyncLatencyMs ? `Connected (${lastSyncLatencyMs}ms)` : 'Real-time Firestore Active' },
-        syncing: { cls: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500 animate-pulse', label: 'Syncing...', detail: '' },
+        syncing: { cls: 'bg-amber-50 text-amber-700 border-amber-200', dot: 'bg-amber-500 animate-pulse', label: 'Syncing...', detail: 'Checking...' },
         error: { cls: 'bg-red-50 text-red-700 border-red-200', dot: 'bg-red-600', label: 'Offline / Error — Tap', detail: 'Using local cache' },
         offline: { cls: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-500', label: 'Offline — Tap', detail: 'Using local offline cache' }
       };
